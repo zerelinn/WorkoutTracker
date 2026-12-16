@@ -26,7 +26,7 @@ fun FoodTrackerScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text("FOOD_TRACKER_", style = MaterialTheme.typography.headlineLarge)
-        Text("YEMEK TAKİBİ", style = MaterialTheme.typography.titleMedium)
+        Text("NUTRITION TRACKING", style = MaterialTheme.typography.titleMedium)
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = Color(0xFFF9DB6E)),
@@ -37,12 +37,12 @@ fun FoodTrackerScreen(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text("YAKINDA", style = MaterialTheme.typography.titleLarge)
-                Text("Öğün, kalori ve makro takibini buradan yapacaksın.")
+                Text("COMING SOON", style = MaterialTheme.typography.titleLarge)
+                Text("Track meals, calories, and macros here.")
             }
         }
         Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
-            Text("GERİ")
+            Text("BACK")
         }
     }
 }

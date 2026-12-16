@@ -57,9 +57,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 
-private val weekDays = listOf(
-    "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"
-)
+private val weekDays = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
 @Composable
 fun WeekScheduleScreen(
@@ -106,7 +104,7 @@ fun WeekScheduleScreen(
             IconButton(onClick = onBack, modifier = Modifier.size(36.dp)) {
                 Icon(
                     painter = painterResource(R.drawable.ic_back),
-                    contentDescription = "Geri",
+                    contentDescription = "Back",
                     tint = Color.Unspecified,
                     modifier = Modifier.size(21.dp)
                 )
@@ -118,7 +116,7 @@ fun WeekScheduleScreen(
             )
         }
         Text(
-            text = "HAFTALIK PLAN / SÜRÜKLE & BIRAK",
+            text = "WEEKLY PLAN / DRAG & DROP",
             modifier = Modifier.padding(horizontal = 16.dp),
             style = MaterialTheme.typography.titleMedium
         )
@@ -185,7 +183,7 @@ private fun DaySlot(
             ) {
                 Text(dayName, style = MaterialTheme.typography.titleMedium)
                 if (workoutsForDay.isEmpty()) {
-                    Text("Boş", style = MaterialTheme.typography.bodyMedium)
+                    Text("Empty", style = MaterialTheme.typography.bodyMedium)
                 }
                 LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(workoutsForDay.sortedBy { it.order }, key = { it.id }) { workout ->
@@ -209,11 +207,11 @@ private fun DaySlot(
     if (showPlanPicker) {
         AlertDialog(
             onDismissRequest = { showPlanPicker = false },
-            title = { Text("Antrenman planı seç") },
+            title = { Text("Choose workout plan") },
             text = {
                 Column {
                     if (plans.isEmpty()) {
-                        Text("Önce antrenman planı oluşturmalısın.")
+                        Text("Create a workout plan first.")
                     } else {
                         plans.forEach { plan ->
                             TextButton(
@@ -236,7 +234,7 @@ private fun DaySlot(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showPlanPicker = false }) { Text("Kapat") }
+                TextButton(onClick = { showPlanPicker = false }) { Text("Close") }
             }
         )
     }

@@ -33,11 +33,11 @@ fun WorkoutDaysScreen(
         }
         item {
             Button(onClick = onManageDays, modifier = Modifier.fillMaxWidth()) {
-                Text("Antrenman günlerini düzenle")
+                Text("Manage workout days")
             }
         }
         item {
-        Button(onClick = onOpenManager, modifier = Modifier.fillMaxWidth()) { Text("Egzersiz yönetimi") }
+        Button(onClick = onOpenManager, modifier = Modifier.fillMaxWidth()) { Text("Exercise management") }
         }
     }
 }

@@ -46,7 +46,7 @@ fun HomeScreen(
             IconButton(onClick = onSearch, modifier = Modifier.size(36.dp)) {
                 Icon(
                     painter = painterResource(R.drawable.ic_search),
-                    contentDescription = "Ara",
+                    contentDescription = "Search",
                     tint = Color.Unspecified,
                     modifier = Modifier.size(21.dp)
                 )
@@ -54,7 +54,7 @@ fun HomeScreen(
             IconButton(onClick = onNotifications, modifier = Modifier.size(36.dp)) {
                 Icon(
                     painter = painterResource(notificationIcon),
-                    contentDescription = "Bildirimler",
+                    contentDescription = "Notifications",
                     tint = Color.Unspecified,
                     modifier = Modifier.size(21.dp)
                 )

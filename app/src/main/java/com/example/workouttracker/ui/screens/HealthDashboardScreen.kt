@@ -43,13 +43,13 @@ private data class HealthMetric(
 )
 
 private val healthMetrics = listOf(
-    HealthMetric("Adım", R.drawable.ic_footprints, Mint),
-    HealthMetric("Yakılan kalori", R.drawable.ic_fire, Peach),
-    HealthMetric("Kalp atışı", R.drawable.ic_heartbeat, Pink),
-    HealthMetric("Uyku", R.drawable.ic_moon_stars, Lilac),
-    HealthMetric("Yürüyüş mesafesi", R.drawable.ic_path, Sky),
-    HealthMetric("Antrenman geçmişi", R.drawable.ic_activity_barbell, Sun),
-    HealthMetric("Aktif süre", R.drawable.ic_timer, AquaMint),
+    HealthMetric("Steps", R.drawable.ic_footprints, Mint),
+    HealthMetric("Calories burned", R.drawable.ic_fire, Peach),
+    HealthMetric("Heart rate", R.drawable.ic_heartbeat, Pink),
+    HealthMetric("Sleep", R.drawable.ic_moon_stars, Lilac),
+    HealthMetric("Walking distance", R.drawable.ic_path, Sky),
+    HealthMetric("Workout history", R.drawable.ic_activity_barbell, Sun),
+    HealthMetric("Active time", R.drawable.ic_timer, AquaMint),
     HealthMetric("SpO2", R.drawable.ic_stethoscope, Salmon)
 )
 
@@ -79,19 +79,19 @@ fun HealthDashboardScreen(
             IconButton(onClick = onBack, modifier = Modifier.size(36.dp)) {
                 Icon(
                     painter = painterResource(R.drawable.ic_back),
-                    contentDescription = "Geri",
+                    contentDescription = "Back",
                     tint = Color.Unspecified,
                     modifier = Modifier.size(21.dp)
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = "AKTİVİTE_", style = MaterialTheme.typography.headlineLarge)
-                Text(text = "BUGÜN / SAĞLIK ÖZETİ", style = MaterialTheme.typography.titleMedium)
+                Text(text = "ACTIVITY_", style = MaterialTheme.typography.headlineLarge)
+                Text(text = "TODAY / HEALTH SUMMARY", style = MaterialTheme.typography.titleMedium)
             }
             IconButton(onClick = onSearch, modifier = Modifier.size(36.dp)) {
                 Icon(
                     painter = painterResource(R.drawable.ic_search),
-                    contentDescription = "Ara",
+                    contentDescription = "Search",
                     tint = Color.Unspecified,
                     modifier = Modifier.size(21.dp)
                 )
@@ -99,14 +99,14 @@ fun HealthDashboardScreen(
             IconButton(onClick = onNotifications, modifier = Modifier.size(36.dp)) {
                 Icon(
                     painter = painterResource(notificationIcon),
-                    contentDescription = "Bildirimler",
+                    contentDescription = "Notifications",
                     tint = Color.Unspecified,
                     modifier = Modifier.size(21.dp)
                 )
             }
         }
         Text(
-            text = "SAĞLIK VERİLERİ",
+            text = "HEALTH DATA",
             modifier = Modifier.padding(horizontal = 16.dp),
             style = MaterialTheme.typography.titleMedium
         )
@@ -154,7 +154,7 @@ private fun HealthMetricCard(metric: HealthMetric, onClick: () -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(metric.title, style = MaterialTheme.typography.labelLarge)
                     Text("--", style = MaterialTheme.typography.headlineSmall)
-                    Text("VERİ MEVCUT DEĞİL", style = MaterialTheme.typography.bodySmall)
+                    Text("NO DATA AVAILABLE", style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
@@ -172,9 +172,9 @@ fun HealthMetricDetailScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text(metricTitle.uppercase(), style = MaterialTheme.typography.headlineSmall)
-        Text("Veri mevcut değil. Sağlık veri sağlayıcısını bağladığında bu alan güncellenecek.")
+        Text("No data available. This area will update when you connect a health data provider.")
         androidx.compose.material3.Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
-            Text("GERİ")
+            Text("BACK")
         }
     }
 }

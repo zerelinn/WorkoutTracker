@@ -37,13 +37,13 @@ fun WorkoutDayManagerScreen(
         OutlinedTextField(
             value = name,
             onValueChange = { name = it },
-            label = { Text("Plan adı (örn. Push)") },
+            label = { Text("Plan name (e.g. Push)") },
             modifier = Modifier.fillMaxWidth()
         )
         OutlinedTextField(
             value = description,
             onValueChange = { description = it },
-            label = { Text("Açıklama (örn. Göğüs • Omuz • Triceps)") },
+            label = { Text("Description") },
             modifier = Modifier.fillMaxWidth()
         )
         Button(
@@ -62,10 +62,10 @@ fun WorkoutDayManagerScreen(
             },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("+ Antrenman planı ekle")
+            Text("+ ADD WORKOUT PLAN")
         }
 
-        Text("Tanımlı planlar", style = MaterialTheme.typography.titleMedium)
+        Text("SAVED PLANS", style = MaterialTheme.typography.titleMedium)
         LazyColumn(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -81,14 +81,14 @@ fun WorkoutDayManagerScreen(
                             Text(day.description, style = MaterialTheme.typography.bodyMedium)
                         }
                         Button(onClick = { days.remove(day) }) {
-                            Text("Sil")
+                            Text("DELETE")
                         }
                     }
                 }
             }
         }
         Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
-            Text("Geri dön")
+            Text("BACK")
         }
     }
 }

@@ -44,11 +44,11 @@ fun WorkoutDetailScreen(
     var setCountText by rememberSaveable { mutableStateOf("3") }
 
     Column(modifier = modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("$planName planı", style = MaterialTheme.typography.headlineSmall)
+        Text("$planName plan", style = MaterialTheme.typography.headlineSmall)
         Button(onClick = { showExercisePicker = true }, modifier = Modifier.fillMaxWidth()) {
-            Text("+ Kütüphaneden egzersiz ekle")
+            Text("+ ADD EXERCISE FROM LIBRARY")
         }
-        if (planExercises.isEmpty()) Text("Bu plana henüz egzersiz eklenmedi.")
+        if (planExercises.isEmpty()) Text("No exercises have been added to this plan yet.")
         LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(planExercises, key = { it.id }) { planExercise ->
                 PlanExerciseCard(
@@ -61,17 +61,17 @@ fun WorkoutDetailScreen(
                 )
             }
         }
-        Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Geri dön") }
+        Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("BACK") }
     }
 
     if (showExercisePicker) {
         AlertDialog(
             onDismissRequest = { showExercisePicker = false },
-            title = { Text("Egzersiz seç") },
+            title = { Text("Choose exercise") },
             text = {
                 LazyColumn {
                     if (exerciseLibrary.isEmpty()) {
-                        item { Text("Önce egzersiz yönetiminden hareket eklemelisin.") }
+                        item { Text("Add an exercise to the library first.") }
                     } else {
                         items(exerciseLibrary) { exercise ->
                             TextButton(
@@ -86,19 +86,19 @@ fun WorkoutDetailScreen(
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { showExercisePicker = false }) { Text("Kapat") } }
+            confirmButton = { TextButton(onClick = { showExercisePicker = false }) { Text("Close") } }
         )
     }
 
     selectedExercise?.let { exercise ->
         AlertDialog(
             onDismissRequest = { selectedExercise = null },
-            title = { Text("Kaç set yapacaksın?") },
+            title = { Text("How many sets?") },
             text = {
                 OutlinedTextField(
                     value = setCountText,
                     onValueChange = { value -> setCountText = value.filter(Char::isDigit) },
-                    label = { Text("Set sayısı") },
+                    label = { Text("Set count") },
                     modifier = Modifier.fillMaxWidth()
                 )
             },
@@ -118,9 +118,9 @@ fun WorkoutDetailScreen(
                         )
                         selectedExercise = null
                     }
-                }) { Text("Oluştur") }
+                }) { Text("Create") }
             },
-            dismissButton = { TextButton(onClick = { selectedExercise = null }) { Text("Vazgeç") } }
+            dismissButton = { TextButton(onClick = { selectedExercise = null }) { Text("Cancel") } }
         )
     }
 }
@@ -136,7 +136,7 @@ private fun PlanExerciseCard(
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("${planExercise.equipmentType} ${planExercise.exerciseName}", style = MaterialTheme.typography.titleMedium)
             Text(planExercise.category, style = MaterialTheme.typography.bodySmall)
-            Text("Set tablosu", style = MaterialTheme.typography.titleSmall)
+            Text("Set table", style = MaterialTheme.typography.titleSmall)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 itemsIndexed(planExercise.setData) { index, set ->
                     SetColumn(
@@ -154,13 +154,13 @@ private fun PlanExerciseCard(
                 OutlinedTextField(
                     value = planExercise.notes,
                     onValueChange = { onUpdate(planExercise.copy(notes = it)) },
-                    label = { Text("Not") },
+                    label = { Text("Note") },
                     modifier = Modifier.fillMaxWidth()
                 )
             } else {
-                TextButton(onClick = { showNoteField = true }) { Text("+ Not ekle") }
+                TextButton(onClick = { showNoteField = true }) { Text("+ Add note") }
             }
-            TextButton(onClick = onDelete) { Text("Egzersizi kaldır") }
+            TextButton(onClick = onDelete) { Text("Remove exercise") }
         }
     }
 }
@@ -170,7 +170,7 @@ private fun SetColumn(setNumber: Int, set: SetData, onUpdate: (SetData) -> Unit)
     Column(modifier = Modifier.width(150.dp).padding(vertical = 2.dp)) {
         Text("Set $setNumber", style = MaterialTheme.typography.labelLarge)
         OutlinedTextField(set.load, { onUpdate(set.copy(load = it)) }, label = { Text("Kg") })
-        OutlinedTextField(set.reps, { onUpdate(set.copy(reps = it)) }, label = { Text("Tekrar") })
+        OutlinedTextField(set.reps, { onUpdate(set.copy(reps = it)) }, label = { Text("Reps") })
         OutlinedTextField(set.rir, { onUpdate(set.copy(rir = it)) }, label = { Text("RiR") })
     }
 }

@@ -19,6 +19,7 @@ import com.example.workouttracker.data.PlanExercise
 import com.example.workouttracker.data.ScheduledWorkout
 import com.example.workouttracker.data.WorkoutDay
 import com.example.workouttracker.ui.screens.ExerciseManagerScreen
+import com.example.workouttracker.ui.screens.ExerciseHubScreen
 import com.example.workouttracker.ui.screens.FoodTrackerScreen
 import com.example.workouttracker.ui.screens.HealthDashboardScreen
 import com.example.workouttracker.ui.screens.HealthMetricDetailScreen
@@ -42,27 +43,27 @@ fun WorkoutApp() {
     var selectedHealthMetric by rememberSaveable { mutableStateOf("") }
     val exercises = remember {
         mutableStateListOf(
-            Exercise("DB", "Lateral Raise", "Omuz"),
-            Exercise("BB", "Incline Bench Press", "Göğüs"),
-            Exercise("ZB", "Chin Up", "Sırt"),
-            Exercise("Machine", "Cable Crunches", "Karın")
+            Exercise("DB", "Lateral Raise", "Shoulders"),
+            Exercise("BB", "Incline Bench Press", "Chest"),
+            Exercise("ZB", "Chin Up", "Back"),
+            Exercise("Machine", "Cable Crunches", "Abs")
         )
     }
     val workoutDays = remember {
         mutableStateListOf(
-            WorkoutDay(1, "Gün 1", "Göğüs • Sırt • Kol"),
-            WorkoutDay(2, "Gün 2", "Göğüs • Sırt • Karın"),
-            WorkoutDay(3, "Gün 3", "Omuz • Sırt • Kol")
+            WorkoutDay(1, "Day 1"),
+            WorkoutDay(2, "Day 2"),
+            WorkoutDay(3, "Day 3")
         )
     }
     val scheduledWorkouts = remember { mutableStateListOf<ScheduledWorkout>() }
     val planExercises = remember { mutableStateMapOf<Long, MutableList<PlanExercise>>() }
     val selectedPlan = workoutDays.firstOrNull { it.id == selectedPlanId }
     val title = when (screen) {
-        "admin" -> "Egzersiz Yönetimi"
-        "dayManager" -> "Antrenman Günlerini Düzenle"
-        "detail" -> selectedPlan?.name ?: "Antrenman"
-        else -> "Antrenman Günlerim"
+        "admin" -> "Exercise Management"
+        "dayManager" -> "Manage Workout Days"
+        "detail" -> selectedPlan?.name ?: "Workout"
+        else -> "My Workout Days"
     }
 
     Scaffold { innerPadding ->
@@ -70,7 +71,7 @@ fun WorkoutApp() {
             "home" -> HomeScreen(
                 onOpenFoodTracker = { screen = "food" },
                 onOpenActivity = { screen = "activity" },
-                onOpenExercise = { screen = "admin" },
+                onOpenExercise = { screen = "exercise" },
                 onOpenCalendar = { screen = "days" },
                 modifier = Modifier.padding(innerPadding)
             )
@@ -91,19 +92,37 @@ fun WorkoutApp() {
                 onBack = { screen = "home" },
                 modifier = Modifier.padding(innerPadding)
             )
-            "admin" -> ExerciseManagerScreen(exercises, { screen = "home" }, Modifier.padding(innerPadding))
+            "exercise" -> ExerciseHubScreen(
+                plans = workoutDays,
+                exercises = exercises,
+                planExercises = planExercises,
+                scheduledWorkouts = scheduledWorkouts,
+                onBack = { screen = "home" },
+                onOpenPlanManager = { screen = "dayManager" },
+                onOpenExerciseManager = { screen = "admin" },
+                onPlanClick = { plan ->
+                    selectedPlanId = plan.id
+                    screen = "detail"
+                },
+                onPlanColorChange = { plan, colorKey ->
+                    val index = workoutDays.indexOfFirst { it.id == plan.id }
+                    if (index != -1) workoutDays[index] = plan.copy(colorKey = colorKey)
+                },
+                modifier = Modifier.padding(innerPadding)
+            )
+            "admin" -> ExerciseManagerScreen(exercises, { screen = "exercise" }, Modifier.padding(innerPadding))
             "dayManager" -> WorkoutDayManagerScreen(
                 days = workoutDays,
-                onBack = { screen = "home" },
+                onBack = { screen = "exercise" },
                 modifier = Modifier.padding(innerPadding)
             )
             "detail" -> WorkoutDetailScreen(
-                planName = selectedPlan?.name ?: "Antrenman",
+                planName = selectedPlan?.name ?: "Workout",
                 planExercises = selectedPlanId?.let { id ->
                     planExercises.getOrPut(id) { mutableStateListOf() }
                 } ?: mutableListOf(),
                 exerciseLibrary = exercises,
-                onBack = { screen = "days" },
+                onBack = { screen = "exercise" },
                 modifier = Modifier.padding(innerPadding)
             )
             else -> WeekScheduleScreen(

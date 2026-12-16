@@ -25,6 +25,10 @@ import androidx.compose.ui.unit.dp
 import com.example.workouttracker.data.Exercise
 
 private val equipmentTypes = listOf("DB", "BB", "ZB", "Machine")
+private val muscleGroups = listOf(
+    "Chest", "Back", "Shoulders", "Biceps", "Triceps",
+    "Quads", "Hamstrings", "Glutes", "Calves", "Abs"
+)
 
 @Composable
 fun ExerciseManagerScreen(
@@ -34,13 +38,13 @@ fun ExerciseManagerScreen(
 ) {
     var equipmentType by rememberSaveable { mutableStateOf("DB") }
     var exerciseName by rememberSaveable { mutableStateOf("") }
-    var category by rememberSaveable { mutableStateOf("") }
+    var selectedRegionsText by rememberSaveable { mutableStateOf("") }
     var editingIndex by rememberSaveable { mutableStateOf<Int?>(null) }
 
     fun clearForm() {
         equipmentType = "DB"
         exerciseName = ""
-        category = ""
+        selectedRegionsText = ""
         editingIndex = null
     }
 
@@ -49,7 +53,7 @@ fun ExerciseManagerScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            text = if (editingIndex == null) "Yeni egzersiz" else "Egzersizi düzenle",
+            text = if (editingIndex == null) "NEW EXERCISE" else "EDIT EXERCISE",
             style = MaterialTheme.typography.titleMedium
         )
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -64,22 +68,38 @@ fun ExerciseManagerScreen(
         OutlinedTextField(
             value = exerciseName,
             onValueChange = { exerciseName = it },
-            label = { Text("Egzersiz adı (örn. Chest Press)") },
+            label = { Text("Exercise name (e.g. Chest Press)") },
             modifier = Modifier.fillMaxWidth()
         )
-        OutlinedTextField(
-            value = category,
-            onValueChange = { category = it },
-            label = { Text("Bölge (örn. Göğüs)") },
-            modifier = Modifier.fillMaxWidth()
-        )
+        Text("MUSCLE GROUPS", style = MaterialTheme.typography.labelLarge)
+        muscleGroups.chunked(2).forEach { regionRow ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                regionRow.forEach { region ->
+                    val isSelected = selectedRegionsText
+                        .split(" • ")
+                        .any { it == region }
+                    FilterChip(
+                        selected = isSelected,
+                        onClick = {
+                            val selected = selectedRegionsText
+                                .split(" • ")
+                                .filter { it.isNotBlank() }
+                                .toMutableSet()
+                            if (region in selected) selected.remove(region) else selected.add(region)
+                            selectedRegionsText = muscleGroups.filter { it in selected }.joinToString(" • ")
+                        },
+                        label = { Text(region) }
+                    )
+                }
+            }
+        }
         Button(
             onClick = {
                 if (exerciseName.isNotBlank()) {
                     val updatedExercise = Exercise(
                         equipmentType = equipmentType,
                         name = exerciseName.trim(),
-                        category = category.trim().ifBlank { "Diğer" }
+                        category = selectedRegionsText.ifBlank { "Other" }
                     )
                     val index = editingIndex
                     if (index == null) exercises.add(updatedExercise) else exercises[index] = updatedExercise
@@ -88,20 +108,20 @@ fun ExerciseManagerScreen(
             },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(if (editingIndex == null) "+ Egzersiz ekle" else "Değişiklikleri kaydet")
+            Text(if (editingIndex == null) "+ ADD EXERCISE" else "SAVE CHANGES")
         }
         if (editingIndex != null) {
-            TextButton(onClick = ::clearForm) { Text("Düzenlemeyi iptal et") }
+            TextButton(onClick = ::clearForm) { Text("CANCEL") }
         }
 
-        Text("Egzersiz kütüphanesi", style = MaterialTheme.typography.titleMedium)
+        Text("EXERCISE LIBRARY", style = MaterialTheme.typography.titleMedium)
         LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             itemsIndexed(exercises) { index, exercise ->
                 Card(
                     onClick = {
                         equipmentType = exercise.equipmentType
                         exerciseName = exercise.name
-                        category = exercise.category
+                        selectedRegionsText = exercise.category.takeUnless { it == "Other" }.orEmpty()
                         editingIndex = index
                     },
                     modifier = Modifier.fillMaxWidth()
@@ -113,6 +133,6 @@ fun ExerciseManagerScreen(
                 }
             }
         }
-        Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Geri dön") }
+        Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("BACK") }
     }
 }

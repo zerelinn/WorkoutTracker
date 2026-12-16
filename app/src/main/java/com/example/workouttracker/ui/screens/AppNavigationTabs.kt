@@ -12,9 +12,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Icon
@@ -25,6 +34,8 @@ import com.example.workouttracker.ui.theme.MistBlue
 import com.example.workouttracker.ui.theme.Peach
 import com.example.workouttracker.ui.theme.Pistachio
 import com.example.workouttracker.ui.theme.Salmon
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun AppNavigationTabs(
@@ -43,12 +54,12 @@ fun AppNavigationTabs(
             .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        BrutalIconTab(R.drawable.ic_profile, "Profil", Lilac, onProfile)
-        BrutalIconTab(R.drawable.ic_food, "Yemek takipçisi", Peach, onFoodTracker)
-        BrutalIconTab(R.drawable.ic_lightning, "Aktivite", Salmon, onActivity)
-        BrutalIconTab(R.drawable.ic_barbell, "Egzersiz", AquaMint, onExercise)
-        BrutalIconTab(R.drawable.ic_calendar, "Takvim", MistBlue, onCalendar)
-        BrutalIconTab(R.drawable.ic_archive, "Arşiv", Pistachio, onArchive)
+        BrutalIconTab(R.drawable.ic_profile, "Profile", Lilac, onProfile)
+        BrutalIconTab(R.drawable.ic_food, "Food tracker", Peach, onFoodTracker)
+        BrutalIconTab(R.drawable.ic_lightning, "Activity", Salmon, onActivity)
+        BrutalIconTab(R.drawable.ic_barbell, "Exercise", AquaMint, onExercise)
+        BrutalIconTab(R.drawable.ic_calendar, "Calendar", MistBlue, onCalendar)
+        BrutalIconTab(R.drawable.ic_archive, "Archive", Pistachio, onArchive)
     }
 }
 
@@ -59,7 +70,31 @@ private fun BrutalIconTab(
     background: Color,
     onClick: () -> Unit
 ) {
-    Box(modifier = Modifier.size(58.dp).clickable(onClick = onClick)) {
+    val interactionSource = androidx.compose.runtime.remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    var isOpening by androidx.compose.runtime.remember { mutableStateOf(false) }
+    val pressOffset by animateDpAsState(
+        targetValue = if (isPressed || isOpening) 4.dp else 0.dp,
+        animationSpec = tween(durationMillis = 90),
+        label = "tabPressOffset"
+    )
+    val scope = rememberCoroutineScope()
+
+    Box(
+        modifier = Modifier
+            .size(58.dp)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = {
+                    scope.launch {
+                        isOpening = true
+                        delay(90)
+                        onClick()
+                    }
+                }
+            )
+    ) {
         Box(
             modifier = Modifier
                 .size(54.dp)
@@ -71,7 +106,8 @@ private fun BrutalIconTab(
                 .size(54.dp)
                 .align(Alignment.TopStart)
                 .background(background)
-                .border(3.dp, Color(0xFF171717)),
+                .border(3.dp, Color(0xFF171717))
+                .graphicsLayer { translationY = pressOffset.toPx() },
             contentAlignment = Alignment.Center
         ) {
             Icon(
