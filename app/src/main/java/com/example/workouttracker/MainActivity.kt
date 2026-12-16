@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import com.example.workouttracker.data.Exercise
 import com.example.workouttracker.data.PlanExercise
 import com.example.workouttracker.data.ScheduledWorkout
+import com.example.workouttracker.data.findPlan
 import com.example.workouttracker.data.WorkoutDay
 import com.example.workouttracker.ui.screens.ExerciseManagerScreen
 import com.example.workouttracker.ui.screens.ExerciseHubScreen
@@ -136,7 +137,7 @@ fun WorkoutApp() {
                 onOpenArchive = { },
                 onBack = { screen = "home" },
                 onWorkoutClick = { workout ->
-                    selectedPlanId = workoutDays.firstOrNull { it.name == workout.planName }?.id
+                    selectedPlanId = workout.findPlan(workoutDays)?.id
                     screen = "detail"
                 },
                 modifier = Modifier.padding(innerPadding)

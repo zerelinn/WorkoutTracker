@@ -3,11 +3,13 @@ package com.example.workouttracker.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,6 +17,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -25,7 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,7 +41,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.workouttracker.R
@@ -43,6 +52,8 @@ import com.example.workouttracker.data.Exercise
 import com.example.workouttracker.data.PlanExercise
 import com.example.workouttracker.data.ScheduledWorkout
 import com.example.workouttracker.data.WorkoutDay
+import com.example.workouttracker.data.appendWorkout
+import com.example.workouttracker.data.findPlan
 import com.example.workouttracker.ui.theme.Ink
 import com.example.workouttracker.ui.theme.Lilac
 import com.example.workouttracker.ui.theme.Mint
@@ -58,31 +69,41 @@ import com.example.workouttracker.ui.theme.Pistachio
 import com.example.workouttracker.ui.theme.Salmon
 import com.example.workouttracker.ui.theme.Sky
 import com.example.workouttracker.ui.theme.Sun
+import kotlinx.coroutines.launch
 
 private enum class ExerciseSection { Plans, Library }
 
 private val weekDayLabels = listOf("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN")
-private val planColorKeys = listOf(
-    "paper", "paperLight", "sun", "mint", "sky", "pink", "peach",
-    "lilac", "aquaMint", "salmon", "lavender", "coral", "mistBlue", "pistachio"
+private val planColors = mapOf(
+    "paper" to Paper,
+    "paperLight" to PaperLight,
+    "sun" to Sun,
+    "mint" to Mint,
+    "sky" to Sky,
+    "pink" to Pink,
+    "peach" to Peach,
+    "lilac" to Lilac,
+    "aquaMint" to AquaMint,
+    "salmon" to Salmon,
+    "lavender" to Lavender,
+    "coral" to Coral,
+    "mistBlue" to MistBlue,
+    "pistachio" to Pistachio,
+    "dustyRed" to Color(0xFFE8A3A3),
+    "cyan" to Color(0xFFA9D6DF),
+    "olive" to Color(0xFFD5D99A),
+    "beige" to Color(0xFFD4B5A0),
+    "orchid" to Color(0xFFDAB4DF),
+    "dustyBlue" to Color(0xFFA8BBD0),
+    "bubblegum" to Color(0xFFF1B4C4),
+    "sand" to Color(0xFFE9CB9D),
+    "sage" to Color(0xFFA5C9B5),
+    "pastelCoral" to Color(0xFFF2AFA0),
+    "pastelLavender" to Color(0xFFD3CCE8),
+    "warmGrey" to Color(0xFFC8C5BA)
 )
 
-private fun colorForPlan(key: String): Color = when (key) {
-    "paper" -> Paper
-    "paperLight" -> PaperLight
-    "mint" -> Mint
-    "sky" -> Sky
-    "pink" -> Pink
-    "peach" -> Peach
-    "lilac" -> Lilac
-    "aquaMint" -> AquaMint
-    "salmon" -> Salmon
-    "lavender" -> Lavender
-    "coral" -> Coral
-    "mistBlue" -> MistBlue
-    "pistachio" -> Pistachio
-    else -> Sun
-}
+private fun colorForPlan(key: String): Color = planColors[key] ?: Sun
 
 @Composable
 fun ExerciseHubScreen(
@@ -97,8 +118,9 @@ fun ExerciseHubScreen(
     onPlanColorChange: (WorkoutDay, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var sectionName by rememberSaveable { mutableStateOf(ExerciseSection.Plans.name) }
-    val section = ExerciseSection.valueOf(sectionName)
+    val pagerState = rememberPagerState { ExerciseSection.entries.size }
+    val scope = rememberCoroutineScope()
+    val section = ExerciseSection.entries[pagerState.currentPage]
 
     Column(
         modifier = modifier.fillMaxSize().padding(16.dp),
@@ -119,19 +141,36 @@ fun ExerciseHubScreen(
         }
         Text("EXERCISE & PLAN TRACKING", style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ExerciseSectionButton("PLANS", MistBlue, section == ExerciseSection.Plans, { sectionName = ExerciseSection.Plans.name }, Modifier.weight(1f))
-            ExerciseSectionButton("LIBRARY", Pink, section == ExerciseSection.Library, { sectionName = ExerciseSection.Library.name }, Modifier.weight(1f))
-        }
-        when (section) {
-            ExerciseSection.Plans -> PlanList(
-                plans = plans,
-                planExercises = planExercises,
-                scheduledWorkouts = scheduledWorkouts,
-                onPlanClick = onPlanClick,
-                onPlanColorChange = onPlanColorChange,
+            ExerciseSectionButton(
+                text = "PLANS",
+                background = MistBlue,
+                selected = section == ExerciseSection.Plans,
+                onClick = { scope.launch { pagerState.animateScrollToPage(ExerciseSection.Plans.ordinal) } },
                 modifier = Modifier.weight(1f)
             )
-            ExerciseSection.Library -> ExerciseList(exercises, Modifier.weight(1f))
+            ExerciseSectionButton(
+                text = "LIBRARY",
+                background = Pink,
+                selected = section == ExerciseSection.Library,
+                onClick = { scope.launch { pagerState.animateScrollToPage(ExerciseSection.Library.ordinal) } },
+                modifier = Modifier.weight(1f)
+            )
+        }
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.weight(1f).fillMaxWidth()
+        ) { page ->
+            when (ExerciseSection.entries[page]) {
+                ExerciseSection.Plans -> PlanList(
+                    plans = plans,
+                    planExercises = planExercises,
+                    scheduledWorkouts = scheduledWorkouts,
+                    onPlanClick = onPlanClick,
+                    onPlanColorChange = onPlanColorChange,
+                    modifier = Modifier.fillMaxSize()
+                )
+                ExerciseSection.Library -> ExerciseList(exercises, Modifier.fillMaxSize())
+            }
         }
         BrutalAddButton(
             onClick = { if (section == ExerciseSection.Plans) onOpenPlanManager() else onOpenExerciseManager() },
@@ -181,15 +220,18 @@ private fun PlanList(
     var dragPosition by remember { mutableStateOf<Offset?>(null) }
     var colorPickerPlan by remember { mutableStateOf<WorkoutDay?>(null) }
 
-    fun finishPlanDrag() {
-        val plan = plans.firstOrNull { it.id == draggedPlanId }
-        val targetDay = dragPosition?.let { position -> dayBounds.entries.firstOrNull { it.value.contains(position) }?.key }
-        if (plan != null && targetDay != null) {
-            scheduledWorkouts.removeAll { it.dayIndex == targetDay }
-            scheduledWorkouts.add(ScheduledWorkout(System.currentTimeMillis(), targetDay, plan.name, 0))
-        }
+    fun clearPlanDrag() {
         draggedPlanId = null
         dragPosition = null
+    }
+
+    fun finishPlanDrag(position: Offset) {
+        val plan = plans.firstOrNull { it.id == draggedPlanId }
+        val targetDay = dayBounds.entries.firstOrNull { it.value.contains(position) }?.key
+        if (plan != null && targetDay != null) {
+            scheduledWorkouts.appendWorkout(targetDay, plan)
+        }
+        clearPlanDrag()
     }
 
     LazyColumn(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -210,7 +252,8 @@ private fun PlanList(
                 onChooseColor = { colorPickerPlan = plan },
                 onDragStart = { planId, position -> draggedPlanId = planId; dragPosition = position },
                 onDragMove = { dragPosition = it },
-                onDragEnd = ::finishPlanDrag
+                onDragEnd = ::finishPlanDrag,
+                onDragCancel = ::clearPlanDrag
             )
         }
     }
@@ -220,8 +263,11 @@ private fun PlanList(
             onDismissRequest = { colorPickerPlan = null },
             title = { Text("PLAN COLOR") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    planColorKeys.chunked(5).forEach { rowColors ->
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    planColors.keys.chunked(5).forEach { rowColors ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             rowColors.forEach { colorKey ->
                                 Box(
@@ -247,25 +293,24 @@ private fun PlanPreviewCard(
     onChooseColor: () -> Unit,
     onDragStart: (Long, Offset) -> Unit,
     onDragMove: (Offset) -> Unit,
-    onDragEnd: () -> Unit
+    onDragEnd: (Offset) -> Unit,
+    onDragCancel: () -> Unit
 ) {
-    var cardBounds by remember(plan.id) { mutableStateOf<Rect?>(null) }
+    var cardOrigin by remember(plan.id) { mutableStateOf(Offset.Zero) }
     val planRegions = exercises
         .flatMap { it.category.split("•").map(String::trim) }
         .filter { it.isNotBlank() && it != "Other" }
         .distinct()
     Box(
-        modifier = Modifier.fillMaxWidth().onGloballyPositioned { cardBounds = it.boundsInRoot() }
+        modifier = Modifier.fillMaxWidth().onGloballyPositioned { cardOrigin = it.positionInRoot() }
             .clickable(onClick = onOpen)
             .pointerInput(plan.id) {
                 detectDragGestures(
-                    onDragStart = { position -> cardBounds?.let { bounds -> onDragStart(plan.id, Offset(bounds.left + position.x, bounds.top + position.y)) } },
-                    onDrag = { change, _ ->
-                        change.consume()
-                        cardBounds?.let { bounds -> onDragMove(Offset(bounds.left + change.position.x, bounds.top + change.position.y)) }
-                    },
-                    onDragEnd = onDragEnd,
-                    onDragCancel = onDragEnd
+                    orientationLock = Orientation.Vertical,
+                    onDragStart = { _, change, _ -> onDragStart(plan.id, cardOrigin + change.position) },
+                    onDrag = { change, _ -> onDragMove(cardOrigin + change.position) },
+                    onDragEnd = { change -> onDragEnd(cardOrigin + change.position) },
+                    onDragCancel = onDragCancel
                 )
             }
     ) {
@@ -345,17 +390,43 @@ private fun WeekOverview(
         Text("WEEKLY PLAN", fontWeight = FontWeight.Black)
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             weekDayLabels.forEachIndexed { index, dayLabel ->
-                val scheduled = scheduledWorkouts.filter { it.dayIndex == index }.minByOrNull { it.order }
-                val plan = scheduled?.let { workout -> plans.firstOrNull { it.name == workout.planName } }
-                Column(
+                val assignments = scheduledWorkouts.filter { it.dayIndex == index }.sortedBy { it.order }
+                val planNames = assignments.map { it.findPlan(plans)?.name ?: it.planName }
+                val dropTarget = isDropTarget(index)
+                Box(
                     modifier = Modifier.weight(1f).height(54.dp)
                         .onGloballyPositioned { onDayBoundsChanged(index, it.boundsInRoot()) }
-                        .background(if (isDropTarget(index)) Mint else plan?.let { colorForPlan(it.colorKey) } ?: PaperLight)
-                        .border(2.dp, Ink).padding(top = 5.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                        .background(if (dropTarget && assignments.isEmpty()) Mint else PaperLight)
+                        .border(if (dropTarget) 3.dp else 2.dp, if (dropTarget) Mint else Ink)
+                        .clearAndSetSemantics {
+                            contentDescription = if (planNames.isEmpty()) {
+                                "$dayLabel, no plans"
+                            } else {
+                                "$dayLabel, ${planNames.joinToString()}"
+                            }
+                        },
+                    contentAlignment = Alignment.TopCenter
                 ) {
-                    Text(dayLabel, fontWeight = FontWeight.Black)
-                    Text(plan?.name?.take(4) ?: "—", style = MaterialTheme.typography.bodySmall)
+                    Row(modifier = Modifier.matchParentSize().padding(2.dp)) {
+                        assignments.forEach { workout ->
+                            val color = workout.findPlan(plans)?.let { colorForPlan(it.colorKey) } ?: PaperLight
+                            Box(Modifier.weight(1f).fillMaxHeight().background(color))
+                        }
+                    }
+                    Column(
+                        modifier = Modifier.padding(top = 5.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(dayLabel, fontWeight = FontWeight.Black)
+                        Text(
+                            text = when (planNames.size) {
+                                0 -> "—"
+                                1 -> planNames.first().take(4)
+                                else -> planNames.size.toString()
+                            },
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
                 }
             }
         }

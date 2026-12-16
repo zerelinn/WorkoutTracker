@@ -42,6 +42,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.example.workouttracker.data.ScheduledWorkout
+import com.example.workouttracker.data.appendWorkout
 import com.example.workouttracker.data.WorkoutDay
 import com.example.workouttracker.ui.theme.AquaMint
 import com.example.workouttracker.ui.theme.Lilac
@@ -216,14 +217,7 @@ private fun DaySlot(
                         plans.forEach { plan ->
                             TextButton(
                                 onClick = {
-                                    scheduledWorkouts.add(
-                                        ScheduledWorkout(
-                                            id = System.currentTimeMillis(),
-                                            dayIndex = dayIndex,
-                                            planName = plan.name,
-                                            order = scheduledWorkouts.count { it.dayIndex == dayIndex }
-                                        )
-                                    )
+                                    scheduledWorkouts.appendWorkout(dayIndex, plan)
                                     showPlanPicker = false
                                 }
                             ) {
