@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -13,6 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -30,12 +32,15 @@ import androidx.compose.ui.unit.dp
 import com.example.workouttracker.data.Exercise
 import com.example.workouttracker.data.PlanExercise
 import com.example.workouttracker.data.SetData
+import com.example.workouttracker.ui.theme.Ink
+import com.example.workouttracker.ui.theme.PaperLight
 
 @Composable
 fun WorkoutDetailScreen(
     planName: String,
     planExercises: MutableList<PlanExercise>,
     exerciseLibrary: List<Exercise>,
+    onStartWorkout: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -44,9 +49,20 @@ fun WorkoutDetailScreen(
     var setCountText by rememberSaveable { mutableStateOf("3") }
 
     Column(modifier = modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("$planName plan", style = MaterialTheme.typography.headlineSmall)
+        AppScreenHeader(
+            title = "PLAN_",
+            subtitle = planName.uppercase(),
+            onBack = onBack
+        )
         Button(onClick = { showExercisePicker = true }, modifier = Modifier.fillMaxWidth()) {
             Text("+ ADD EXERCISE FROM LIBRARY")
+        }
+        Button(
+            onClick = onStartWorkout,
+            enabled = planExercises.isNotEmpty(),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("START WORKOUT")
         }
         if (planExercises.isEmpty()) Text("No exercises have been added to this plan yet.")
         LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -61,15 +77,18 @@ fun WorkoutDetailScreen(
                 )
             }
         }
-        Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("BACK") }
     }
 
     if (showExercisePicker) {
         AlertDialog(
             onDismissRequest = { showExercisePicker = false },
+            containerColor = PaperLight,
+            titleContentColor = Ink,
+            textContentColor = Ink,
+            tonalElevation = 0.dp,
             title = { Text("Choose exercise") },
             text = {
-                LazyColumn {
+                LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
                     if (exerciseLibrary.isEmpty()) {
                         item { Text("Add an exercise to the library first.") }
                     } else {
@@ -86,13 +105,22 @@ fun WorkoutDetailScreen(
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { showExercisePicker = false }) { Text("Close") } }
+            confirmButton = {
+                TextButton(
+                    onClick = { showExercisePicker = false },
+                    colors = ButtonDefaults.textButtonColors(contentColor = Ink)
+                ) { Text("Close") }
+            }
         )
     }
 
     selectedExercise?.let { exercise ->
         AlertDialog(
             onDismissRequest = { selectedExercise = null },
+            containerColor = PaperLight,
+            titleContentColor = Ink,
+            textContentColor = Ink,
+            tonalElevation = 0.dp,
             title = { Text("How many sets?") },
             text = {
                 OutlinedTextField(
@@ -118,9 +146,14 @@ fun WorkoutDetailScreen(
                         )
                         selectedExercise = null
                     }
-                }) { Text("Create") }
+                }, colors = ButtonDefaults.textButtonColors(contentColor = Ink)) { Text("Create") }
             },
-            dismissButton = { TextButton(onClick = { selectedExercise = null }) { Text("Cancel") } }
+            dismissButton = {
+                TextButton(
+                    onClick = { selectedExercise = null },
+                    colors = ButtonDefaults.textButtonColors(contentColor = Ink)
+                ) { Text("Cancel") }
+            }
         )
     }
 }

@@ -52,9 +52,10 @@ fun ExerciseManagerScreen(
         modifier = modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(
-            text = if (editingIndex == null) "NEW EXERCISE" else "EDIT EXERCISE",
-            style = MaterialTheme.typography.titleMedium
+        AppScreenHeader(
+            title = "EXERCISE_LIBRARY_",
+            subtitle = if (editingIndex == null) "ADD A NEW EXERCISE" else "EDIT EXERCISE",
+            onBack = onBack
         )
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             equipmentTypes.forEach { type ->
@@ -133,6 +134,5 @@ fun ExerciseManagerScreen(
                 }
             }
         }
-        Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("BACK") }
     }
 }

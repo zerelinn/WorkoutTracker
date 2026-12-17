@@ -34,6 +34,7 @@ import com.example.workouttracker.ui.theme.MistBlue
 import com.example.workouttracker.ui.theme.Peach
 import com.example.workouttracker.ui.theme.Pistachio
 import com.example.workouttracker.ui.theme.Salmon
+import com.example.workouttracker.ui.theme.Sun
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -59,7 +60,7 @@ fun AppNavigationTabs(
         BrutalIconTab(R.drawable.ic_lightning, "Activity", Salmon, onActivity)
         BrutalIconTab(R.drawable.ic_barbell, "Exercise", AquaMint, onExercise)
         BrutalIconTab(R.drawable.ic_calendar, "Calendar", MistBlue, onCalendar)
-        BrutalIconTab(R.drawable.ic_archive, "Archive", Pistachio, onArchive)
+        BrutalIconTab(R.drawable.ic_archive_bold, "Archive", Sun, onArchive)
     }
 }
 

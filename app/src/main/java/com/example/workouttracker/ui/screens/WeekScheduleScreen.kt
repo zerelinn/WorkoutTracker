@@ -98,28 +98,11 @@ fun WeekScheduleScreen(
         modifier = modifier.fillMaxSize().padding(vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(36.dp)) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_back),
-                    contentDescription = "Back",
-                    tint = Color.Unspecified,
-                    modifier = Modifier.size(21.dp)
-                )
-            }
-            Text(
-                text = "WORKOUT_TRACKER_",
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.headlineLarge
-            )
-        }
-        Text(
-            text = "WEEKLY PLAN / DRAG & DROP",
-            modifier = Modifier.padding(horizontal = 16.dp),
-            style = MaterialTheme.typography.titleMedium
+        AppScreenHeader(
+            title = "WORKOUT_TRACKER_",
+            subtitle = "WEEKLY PLAN / DRAG & DROP",
+            onBack = onBack,
+            modifier = Modifier.padding(horizontal = 16.dp)
         )
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),

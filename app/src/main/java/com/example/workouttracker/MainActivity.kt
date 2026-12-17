@@ -21,6 +21,7 @@ import com.example.workouttracker.data.findPlan
 import com.example.workouttracker.data.WorkoutDay
 import com.example.workouttracker.ui.screens.ExerciseManagerScreen
 import com.example.workouttracker.ui.screens.ExerciseHubScreen
+import com.example.workouttracker.ui.screens.ActiveWorkoutScreen
 import com.example.workouttracker.ui.screens.FoodTrackerScreen
 import com.example.workouttracker.ui.screens.HealthDashboardScreen
 import com.example.workouttracker.ui.screens.HealthMetricDetailScreen
@@ -59,6 +60,7 @@ fun WorkoutApp() {
     }
     val scheduledWorkouts = remember { mutableStateListOf<ScheduledWorkout>() }
     val planExercises = remember { mutableStateMapOf<Long, MutableList<PlanExercise>>() }
+    val activeWorkoutExercises = remember { mutableStateListOf<PlanExercise>() }
     val selectedPlan = workoutDays.firstOrNull { it.id == selectedPlanId }
     val title = when (screen) {
         "admin" -> "Exercise Management"
@@ -70,10 +72,12 @@ fun WorkoutApp() {
     Scaffold { innerPadding ->
         when (screen) {
             "home" -> HomeScreen(
+                onOpenProfile = { screen = "profile" },
                 onOpenFoodTracker = { screen = "food" },
                 onOpenActivity = { screen = "activity" },
                 onOpenExercise = { screen = "exercise" },
                 onOpenCalendar = { screen = "days" },
+                onOpenArchive = { screen = "archive" },
                 modifier = Modifier.padding(innerPadding)
             )
             "activity" -> HealthDashboardScreen(
@@ -90,6 +94,20 @@ fun WorkoutApp() {
                 modifier = Modifier.padding(innerPadding)
             )
             "food" -> FoodTrackerScreen(
+                onBack = { screen = "home" },
+                modifier = Modifier.padding(innerPadding)
+            )
+            "profile" -> FoodTrackerScreen(
+                title = "PROFILE_",
+                subtitle = "PROFILE MANAGEMENT",
+                message = "Profile customization will be available here.",
+                onBack = { screen = "home" },
+                modifier = Modifier.padding(innerPadding)
+            )
+            "archive" -> FoodTrackerScreen(
+                title = "ARCHIVE_",
+                subtitle = "WORKOUT HISTORY",
+                message = "Your completed workout history will be available here.",
                 onBack = { screen = "home" },
                 modifier = Modifier.padding(innerPadding)
             )
@@ -123,7 +141,30 @@ fun WorkoutApp() {
                     planExercises.getOrPut(id) { mutableStateListOf() }
                 } ?: mutableListOf(),
                 exerciseLibrary = exercises,
+                onStartWorkout = {
+                    val sourceExercises = selectedPlanId?.let { planExercises[it] }.orEmpty()
+                    activeWorkoutExercises.clear()
+                    activeWorkoutExercises.addAll(
+                        sourceExercises.map { exercise ->
+                            exercise.copy(setData = exercise.setData.map { set -> set.copy() })
+                        }
+                    )
+                    screen = "workout"
+                },
                 onBack = { screen = "exercise" },
+                modifier = Modifier.padding(innerPadding)
+            )
+            "workout" -> ActiveWorkoutScreen(
+                planName = selectedPlan?.name ?: "Workout",
+                exercises = activeWorkoutExercises,
+                onFinish = {
+                    activeWorkoutExercises.clear()
+                    screen = "exercise"
+                },
+                onCancel = {
+                    activeWorkoutExercises.clear()
+                    screen = "detail"
+                },
                 modifier = Modifier.padding(innerPadding)
             )
             else -> WeekScheduleScreen(

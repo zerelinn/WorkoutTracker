@@ -34,6 +34,11 @@ fun WorkoutDayManagerScreen(
         modifier = modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        AppScreenHeader(
+            title = "PLANS_",
+            subtitle = "CREATE & MANAGE WORKOUT PLANS",
+            onBack = onBack
+        )
         OutlinedTextField(
             value = name,
             onValueChange = { name = it },
@@ -86,9 +91,6 @@ fun WorkoutDayManagerScreen(
                     }
                 }
             }
-        }
-        Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
-            Text("BACK")
         }
     }
 }

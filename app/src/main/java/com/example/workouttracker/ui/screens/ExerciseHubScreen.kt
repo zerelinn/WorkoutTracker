@@ -126,20 +126,11 @@ fun ExerciseHubScreen(
         modifier = modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                painter = painterResource(R.drawable.ic_back),
-                contentDescription = "Back",
-                tint = Color.Unspecified,
-                modifier = Modifier.size(30.dp).clickable(onClick = onBack)
-            )
-            Text(
-                "EXERCISE_",
-                style = MaterialTheme.typography.headlineLarge,
-                modifier = Modifier.padding(start = 8.dp)
-            )
-        }
-        Text("EXERCISE & PLAN TRACKING", style = MaterialTheme.typography.titleMedium)
+        AppScreenHeader(
+            title = "EXERCISE_",
+            subtitle = "EXERCISE & PLAN TRACKING",
+            onBack = onBack
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ExerciseSectionButton(
                 text = "PLANS",
@@ -373,8 +364,7 @@ private fun PlanExercisePreview(exercise: PlanExercise) {
                 modifier = Modifier.padding(top = 3.dp).border(1.dp, Ink).padding(horizontal = 4.dp, vertical = 1.dp)
             )
         }
-        val reps = exercise.setData.firstOrNull()?.reps?.ifBlank { "?" } ?: "?"
-        Text("${exercise.setCount} × $reps", style = MaterialTheme.typography.labelLarge)
+        Text("${exercise.setCount} SETS", style = MaterialTheme.typography.labelLarge)
         Text("☰", modifier = Modifier.padding(start = 8.dp))
     }
 }

@@ -72,39 +72,30 @@ fun HealthDashboardScreen(
         modifier = modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(36.dp)) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_back),
-                    contentDescription = "Back",
-                    tint = Color.Unspecified,
-                    modifier = Modifier.size(21.dp)
-                )
+        AppScreenHeader(
+            title = "ACTIVITY_",
+            subtitle = "TODAY / HEALTH SUMMARY",
+            onBack = onBack,
+            modifier = Modifier.padding(horizontal = 16.dp),
+            trailingContent = {
+                IconButton(onClick = onSearch, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_search),
+                        contentDescription = "Search",
+                        tint = Color.Unspecified,
+                        modifier = Modifier.size(21.dp)
+                    )
+                }
+                IconButton(onClick = onNotifications, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        painter = painterResource(notificationIcon),
+                        contentDescription = "Notifications",
+                        tint = Color.Unspecified,
+                        modifier = Modifier.size(21.dp)
+                    )
+                }
             }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = "ACTIVITY_", style = MaterialTheme.typography.headlineLarge)
-                Text(text = "TODAY / HEALTH SUMMARY", style = MaterialTheme.typography.titleMedium)
-            }
-            IconButton(onClick = onSearch, modifier = Modifier.size(36.dp)) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_search),
-                    contentDescription = "Search",
-                    tint = Color.Unspecified,
-                    modifier = Modifier.size(21.dp)
-                )
-            }
-            IconButton(onClick = onNotifications, modifier = Modifier.size(36.dp)) {
-                Icon(
-                    painter = painterResource(notificationIcon),
-                    contentDescription = "Notifications",
-                    tint = Color.Unspecified,
-                    modifier = Modifier.size(21.dp)
-                )
-            }
-        }
+        )
         Text(
             text = "HEALTH DATA",
             modifier = Modifier.padding(horizontal = 16.dp),
@@ -171,10 +162,11 @@ fun HealthMetricDetailScreen(
         modifier = modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text(metricTitle.uppercase(), style = MaterialTheme.typography.headlineSmall)
+        AppScreenHeader(
+            title = "ACTIVITY_",
+            subtitle = metricTitle.uppercase(),
+            onBack = onBack
+        )
         Text("No data available. This area will update when you connect a health data provider.")
-        androidx.compose.material3.Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
-            Text("BACK")
-        }
     }
 }

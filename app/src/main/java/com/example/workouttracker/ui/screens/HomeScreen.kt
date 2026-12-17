@@ -19,10 +19,12 @@ import com.example.workouttracker.R
 
 @Composable
 fun HomeScreen(
+    onOpenProfile: () -> Unit,
     onOpenFoodTracker: () -> Unit,
     onOpenActivity: () -> Unit,
     onOpenExercise: () -> Unit,
     onOpenCalendar: () -> Unit,
+    onOpenArchive: () -> Unit,
     notificationsEnabled: Boolean = false,
     hasUnreadNotifications: Boolean = false,
     onSearch: () -> Unit = {},
@@ -61,12 +63,12 @@ fun HomeScreen(
             }
         }
         AppNavigationTabs(
-            onProfile = { },
+            onProfile = onOpenProfile,
             onFoodTracker = onOpenFoodTracker,
             onActivity = onOpenActivity,
             onExercise = onOpenExercise,
             onCalendar = onOpenCalendar,
-            onArchive = { }
+            onArchive = onOpenArchive
         )
     }
 }
