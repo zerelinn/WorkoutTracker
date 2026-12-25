@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -16,8 +17,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,11 +44,17 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.workouttracker.data.ScheduledWorkout
 import com.example.workouttracker.data.appendWorkout
+import com.example.workouttracker.data.findPlan
+import com.example.workouttracker.data.startOfWeek
 import com.example.workouttracker.data.WorkoutDay
 import com.example.workouttracker.ui.theme.AquaMint
+import com.example.workouttracker.ui.theme.Ink
+import com.example.workouttracker.ui.theme.PaperLight
 import com.example.workouttracker.ui.theme.Lilac
 import com.example.workouttracker.ui.theme.MistBlue
 import com.example.workouttracker.ui.theme.Peach
@@ -58,12 +68,16 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 
-private val weekDays = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+
+private val weekDateFormat = DateTimeFormatter.ofPattern("d MMM yyyy")
 
 @Composable
 fun WeekScheduleScreen(
     plans: List<WorkoutDay>,
     scheduledWorkouts: MutableList<ScheduledWorkout>,
+    onPlanColorChange: (WorkoutDay, String) -> Unit,
     onOpenPlanManager: () -> Unit,
     onOpenExerciseManager: () -> Unit,
     onOpenFoodTracker: () -> Unit,
@@ -74,8 +88,10 @@ fun WeekScheduleScreen(
     onWorkoutClick: (ScheduledWorkout) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val dayBounds = remember { mutableStateMapOf<Int, Rect>() }
-    val workoutBounds = remember { mutableStateMapOf<Long, Rect>() }
+    val weekStart = LocalDate.now().startOfWeek()
+    val weekEnd = weekStart.plusDays(6)
+    val dayBounds = remember(weekStart) { mutableStateMapOf<LocalDate, Rect>() }
+    val workoutBounds = remember(weekStart) { mutableStateMapOf<Long, Rect>() }
     var draggedWorkoutId by remember { mutableStateOf<Long?>(null) }
     var dragPosition by remember { mutableStateOf<Offset?>(null) }
 
@@ -100,7 +116,7 @@ fun WeekScheduleScreen(
     ) {
         AppScreenHeader(
             title = "WORKOUT_TRACKER_",
-            subtitle = "WEEKLY PLAN / DRAG & DROP",
+            subtitle = "${weekStart.format(weekDateFormat)} - ${weekEnd.format(weekDateFormat)}",
             onBack = onBack,
             modifier = Modifier.padding(horizontal = 16.dp)
         )
@@ -108,17 +124,18 @@ fun WeekScheduleScreen(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            items(weekDays.size) { dayIndex ->
+            items(7, key = { weekStart.plusDays(it.toLong()).toEpochDay() }) { index ->
+                val date = weekStart.plusDays(index.toLong())
                 DaySlot(
-                    dayName = weekDays[dayIndex],
-                    dayIndex = dayIndex,
+                    date = date,
                     plans = plans,
                     scheduledWorkouts = scheduledWorkouts,
+                    onPlanColorChange = onPlanColorChange,
                     onWorkoutClick = onWorkoutClick,
                     isDropTarget = dragPosition?.let { position ->
-                        dayBounds[dayIndex]?.contains(position) == true
+                        dayBounds[date]?.contains(position) == true
                     } == true,
-                    onBoundsChanged = { bounds -> dayBounds[dayIndex] = bounds },
+                    onBoundsChanged = { bounds -> dayBounds[date] = bounds },
                     onDragStart = { workout, position ->
                         draggedWorkoutId = workout.id
                         dragPosition = position
@@ -134,10 +151,10 @@ fun WeekScheduleScreen(
 
 @Composable
 private fun DaySlot(
-    dayName: String,
-    dayIndex: Int,
+    date: LocalDate,
     plans: List<WorkoutDay>,
     scheduledWorkouts: MutableList<ScheduledWorkout>,
+    onPlanColorChange: (WorkoutDay, String) -> Unit,
     onWorkoutClick: (ScheduledWorkout) -> Unit,
     isDropTarget: Boolean,
     onBoundsChanged: (Rect) -> Unit,
@@ -147,7 +164,13 @@ private fun DaySlot(
     onWorkoutBoundsChanged: (Long, Rect) -> Unit
 ) {
     var showPlanPicker by rememberSaveable { mutableStateOf(false) }
-    val workoutsForDay = scheduledWorkouts.filter { it.dayIndex == dayIndex }
+    var colorPickerPlanId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val workoutsForDay = scheduledWorkouts.filter { it.date == date }
+
+    fun updateWorkout(id: Long, update: (ScheduledWorkout) -> ScheduledWorkout) {
+        val index = scheduledWorkouts.indexOfFirst { it.id == id }
+        if (index >= 0) scheduledWorkouts[index] = update(scheduledWorkouts[index])
+    }
 
     Column(modifier = Modifier.width(190.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Card(
@@ -165,15 +188,25 @@ private fun DaySlot(
                 modifier = Modifier.fillMaxSize().padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(dayName, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = date.dayOfMonth.toString(),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { contentDescription = date.format(weekDateFormat) }
+                )
                 if (workoutsForDay.isEmpty()) {
                     Text("Empty", style = MaterialTheme.typography.bodyMedium)
                 }
                 LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(workoutsForDay.sortedBy { it.order }, key = { it.id }) { workout ->
+                        val plan = workout.findPlan(plans)
                         ScheduledWorkoutCard(
                             workout = workout,
+                            background = plan?.colorKey?.let(::colorForPlan) ?: PaperLight,
                             onOpen = { onWorkoutClick(workout) },
+                            onChooseColor = plan?.let { selectedPlan -> { colorPickerPlanId = selectedPlan.id } },
+                            onCompletionChange = { isCompleted ->
+                                updateWorkout(workout.id) { it.copy(isCompleted = isCompleted) }
+                            },
                             onDragStart = { position -> onDragStart(workout, position) },
                             onDragMove = onDragMove,
                             onDragEnd = onDragEnd,
@@ -188,30 +221,70 @@ private fun DaySlot(
         }
     }
 
+    plans.firstOrNull { it.id == colorPickerPlanId }?.let { plan ->
+        PlanColorPicker(
+            selectedColorKey = plan.colorKey,
+            onDismiss = { colorPickerPlanId = null },
+            onChooseColor = { colorKey ->
+                onPlanColorChange(plan, colorKey)
+                colorPickerPlanId = null
+            }
+        )
+    }
+
     if (showPlanPicker) {
         AlertDialog(
             onDismissRequest = { showPlanPicker = false },
+            containerColor = PaperLight,
+            titleContentColor = Ink,
+            textContentColor = Ink,
+            tonalElevation = 0.dp,
             title = { Text("Choose workout plan") },
             text = {
-                Column {
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     if (plans.isEmpty()) {
-                        Text("Create a workout plan first.")
+                        item { Text("Create a workout plan first.") }
                     } else {
-                        plans.forEach { plan ->
-                            TextButton(
+                        items(plans, key = { it.id }) { plan ->
+                            Card(
                                 onClick = {
-                                    scheduledWorkouts.appendWorkout(dayIndex, plan)
+                                    scheduledWorkouts.appendWorkout(date, plan)
                                     showPlanPicker = false
-                                }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(containerColor = PaperLight, contentColor = Ink),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                                border = BorderStroke(2.dp, Ink)
                             ) {
-                                Text(plan.name)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(10.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(
+                                        Modifier.size(width = 12.dp, height = 26.dp)
+                                            .background(colorForPlan(plan.colorKey))
+                                            .border(1.dp, Ink)
+                                    )
+                                    Text(
+                                        text = plan.name,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
                             }
                         }
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showPlanPicker = false }) { Text("Close") }
+                TextButton(
+                    onClick = { showPlanPicker = false },
+                    colors = ButtonDefaults.textButtonColors(contentColor = Ink)
+                ) { Text("Close") }
             }
         )
     }
@@ -220,7 +293,10 @@ private fun DaySlot(
 @Composable
 private fun ScheduledWorkoutCard(
     workout: ScheduledWorkout,
+    background: Color,
     onOpen: () -> Unit,
+    onChooseColor: (() -> Unit)?,
+    onCompletionChange: (Boolean) -> Unit,
     onDragStart: (Offset) -> Unit,
     onDragMove: (Offset) -> Unit,
     onDragEnd: () -> Unit,
@@ -252,12 +328,41 @@ private fun ScheduledWorkoutCard(
                     onDragCancel = onDragEnd
                 )
             },
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFB7DFA1)),
+        colors = CardDefaults.cardColors(containerColor = background, contentColor = Ink),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         border = BorderStroke(3.dp, Color(0xFF171717))
     ) {
-        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(workout.planName, style = MaterialTheme.typography.bodyMedium)
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                workout.planName,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f).padding(vertical = 8.dp)
+            )
+            if (onChooseColor != null) {
+                IconButton(onClick = onChooseColor) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_palette),
+                        contentDescription = "Change plan color for ${workout.planName}",
+                        tint = Ink,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
+            Checkbox(
+                checked = workout.isCompleted,
+                onCheckedChange = onCompletionChange,
+                colors = CheckboxDefaults.colors(
+                    checkedColor = Ink,
+                    uncheckedColor = Ink,
+                    checkmarkColor = PaperLight
+                ),
+                modifier = Modifier.semantics {
+                    contentDescription = "${workout.planName} completion"
+                }
+            )
         }
     }
 }
@@ -265,26 +370,26 @@ private fun ScheduledWorkoutCard(
 private fun moveWorkoutToPosition(
     scheduledWorkouts: MutableList<ScheduledWorkout>,
     workoutId: Long,
-    targetDay: Int,
+    targetDay: LocalDate,
     targetWorkoutId: Long?
 ) {
     val movingWorkout = scheduledWorkouts.firstOrNull { it.id == workoutId } ?: return
-    val sourceDay = movingWorkout.dayIndex
+    val sourceDay = movingWorkout.date
     val sourceWorkouts = scheduledWorkouts
-        .filter { it.dayIndex == sourceDay && it.id != workoutId }
+        .filter { it.date == sourceDay && it.id != workoutId }
         .sortedBy { it.order }
         .toMutableList()
     val targetWorkouts = if (sourceDay == targetDay) {
         sourceWorkouts
     } else {
-        scheduledWorkouts.filter { it.dayIndex == targetDay }.sortedBy { it.order }.toMutableList()
+        scheduledWorkouts.filter { it.date == targetDay }.sortedBy { it.order }.toMutableList()
     }
     val targetIndex = targetWorkoutId
         ?.let { id -> targetWorkouts.indexOfFirst { it.id == id } }
         ?.takeIf { it >= 0 }
         ?: targetWorkouts.size
 
-    targetWorkouts.add(targetIndex, movingWorkout.copy(dayIndex = targetDay))
+    targetWorkouts.add(targetIndex, movingWorkout.copy(date = targetDay))
     val groupsToNormalize = if (sourceDay == targetDay) {
         listOf(targetWorkouts)
     } else {
@@ -294,7 +399,7 @@ private fun moveWorkoutToPosition(
         group.forEachIndexed { order, workout ->
             val index = scheduledWorkouts.indexOfFirst { it.id == workout.id }
             if (index != -1) {
-                scheduledWorkouts[index] = workout.copy(dayIndex = workout.dayIndex, order = order)
+                scheduledWorkouts[index] = workout.copy(order = order)
             }
         }
     }

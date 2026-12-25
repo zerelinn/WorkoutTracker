@@ -22,6 +22,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -54,6 +55,8 @@ import com.example.workouttracker.data.ScheduledWorkout
 import com.example.workouttracker.data.WorkoutDay
 import com.example.workouttracker.data.appendWorkout
 import com.example.workouttracker.data.findPlan
+import com.example.workouttracker.data.startOfWeek
+import java.time.LocalDate
 import com.example.workouttracker.ui.theme.Ink
 import com.example.workouttracker.ui.theme.Lilac
 import com.example.workouttracker.ui.theme.Mint
@@ -103,7 +106,7 @@ private val planColors = mapOf(
     "warmGrey" to Color(0xFFC8C5BA)
 )
 
-private fun colorForPlan(key: String): Color = planColors[key] ?: Sun
+internal fun colorForPlan(key: String): Color = planColors[key] ?: Sun
 
 @Composable
 fun ExerciseHubScreen(
@@ -206,7 +209,8 @@ private fun PlanList(
     onPlanColorChange: (WorkoutDay, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val dayBounds = remember { mutableStateMapOf<Int, Rect>() }
+    val weekStart = LocalDate.now().startOfWeek()
+    val dayBounds = remember(weekStart) { mutableStateMapOf<LocalDate, Rect>() }
     var draggedPlanId by remember { mutableStateOf<Long?>(null) }
     var dragPosition by remember { mutableStateOf<Offset?>(null) }
     var colorPickerPlan by remember { mutableStateOf<WorkoutDay?>(null) }
@@ -230,8 +234,9 @@ private fun PlanList(
             WeekOverview(
                 plans = plans,
                 scheduledWorkouts = scheduledWorkouts,
-                isDropTarget = { dayIndex -> dragPosition?.let { dayBounds[dayIndex]?.contains(it) } == true },
-                onDayBoundsChanged = { index, bounds -> dayBounds[index] = bounds }
+                weekStart = weekStart,
+                isDropTarget = { date -> dragPosition?.let { dayBounds[date]?.contains(it) } == true },
+                onDayBoundsChanged = { date, bounds -> dayBounds[date] = bounds }
             )
         }
         item { Text("WORKOUT PLANS", fontWeight = FontWeight.Black) }
@@ -250,30 +255,54 @@ private fun PlanList(
     }
 
     colorPickerPlan?.let { plan ->
-        AlertDialog(
-            onDismissRequest = { colorPickerPlan = null },
-            title = { Text("PLAN COLOR") },
-            text = {
-                Column(
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    planColors.keys.chunked(5).forEach { rowColors ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            rowColors.forEach { colorKey ->
-                                Box(
-                                    modifier = Modifier.size(36.dp).background(colorForPlan(colorKey))
-                                        .border(if (plan.colorKey == colorKey) 4.dp else 2.dp, Ink)
-                                        .clickable { onPlanColorChange(plan, colorKey); colorPickerPlan = null }
-                                )
-                            }
+        PlanColorPicker(
+            selectedColorKey = plan.colorKey,
+            onDismiss = { colorPickerPlan = null },
+            onChooseColor = { colorKey ->
+                onPlanColorChange(plan, colorKey)
+                colorPickerPlan = null
+            }
+        )
+    }
+}
+
+@Composable
+internal fun PlanColorPicker(
+    selectedColorKey: String,
+    onDismiss: () -> Unit,
+    onChooseColor: (String) -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = PaperLight,
+        titleContentColor = Ink,
+        textContentColor = Ink,
+        tonalElevation = 0.dp,
+        title = { Text("PLAN COLOR") },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                planColors.entries.chunked(5).forEach { rowColors ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        rowColors.forEach { (colorKey, color) ->
+                            Box(
+                                modifier = Modifier.size(36.dp).background(color)
+                                    .border(if (selectedColorKey == colorKey) 4.dp else 2.dp, Ink)
+                                    .clickable { onChooseColor(colorKey) }
+                            )
                         }
                     }
                 }
-            },
-            confirmButton = { TextButton(onClick = { colorPickerPlan = null }) { Text("CLOSE") } }
-        )
-    }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss, colors = ButtonDefaults.textButtonColors(contentColor = Ink)) {
+                Text("CLOSE")
+            }
+        }
+    )
 }
 
 @Composable
@@ -351,21 +380,42 @@ private fun PlanPreviewCard(
 
 @Composable
 private fun PlanExercisePreview(exercise: PlanExercise) {
+    ExerciseSummaryRow(
+        equipmentType = exercise.equipmentType,
+        name = exercise.exerciseName,
+        category = exercise.category
+    ) {
+        Text("${exercise.setCount} SETS", style = MaterialTheme.typography.labelLarge)
+        Text("☰", modifier = Modifier.padding(start = 8.dp))
+    }
+}
+
+@Composable
+internal fun ExerciseSummaryRow(
+    equipmentType: String,
+    name: String,
+    category: String,
+    modifier: Modifier = Modifier,
+    trailingContent: (@Composable () -> Unit)? = null
+) {
     Row(
-        modifier = Modifier.fillMaxWidth().background(PaperLight).border(2.dp, Ink).padding(8.dp),
+        modifier = modifier.fillMaxWidth().background(PaperLight).border(2.dp, Ink).padding(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(exercise.equipmentType, fontWeight = FontWeight.Black, modifier = Modifier.border(2.dp, Ink).padding(horizontal = 5.dp, vertical = 2.dp))
+        Text(
+            text = equipmentType,
+            fontWeight = FontWeight.Black,
+            modifier = Modifier.border(2.dp, Ink).padding(horizontal = 5.dp, vertical = 2.dp)
+        )
         Column(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
-            Text(exercise.exerciseName, fontWeight = FontWeight.Bold)
+            Text(name, fontWeight = FontWeight.Bold)
             Text(
-                exercise.category,
+                category,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 3.dp).border(1.dp, Ink).padding(horizontal = 4.dp, vertical = 1.dp)
             )
         }
-        Text("${exercise.setCount} SETS", style = MaterialTheme.typography.labelLarge)
-        Text("☰", modifier = Modifier.padding(start = 8.dp))
+        trailingContent?.invoke()
     }
 }
 
@@ -373,19 +423,21 @@ private fun PlanExercisePreview(exercise: PlanExercise) {
 private fun WeekOverview(
     plans: List<WorkoutDay>,
     scheduledWorkouts: List<ScheduledWorkout>,
-    isDropTarget: (Int) -> Boolean,
-    onDayBoundsChanged: (Int, Rect) -> Unit
+    weekStart: LocalDate,
+    isDropTarget: (LocalDate) -> Boolean,
+    onDayBoundsChanged: (LocalDate, Rect) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("WEEKLY PLAN", fontWeight = FontWeight.Black)
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             weekDayLabels.forEachIndexed { index, dayLabel ->
-                val assignments = scheduledWorkouts.filter { it.dayIndex == index }.sortedBy { it.order }
+                val date = weekStart.plusDays(index.toLong())
+                val assignments = scheduledWorkouts.filter { it.date == date }.sortedBy { it.order }
                 val planNames = assignments.map { it.findPlan(plans)?.name ?: it.planName }
-                val dropTarget = isDropTarget(index)
+                val dropTarget = isDropTarget(date)
                 Box(
                     modifier = Modifier.weight(1f).height(54.dp)
-                        .onGloballyPositioned { onDayBoundsChanged(index, it.boundsInRoot()) }
+                        .onGloballyPositioned { onDayBoundsChanged(date, it.boundsInRoot()) }
                         .background(if (dropTarget && assignments.isEmpty()) Mint else PaperLight)
                         .border(if (dropTarget) 3.dp else 2.dp, if (dropTarget) Mint else Ink)
                         .clearAndSetSemantics {
@@ -399,7 +451,7 @@ private fun WeekOverview(
                 ) {
                     Row(modifier = Modifier.matchParentSize().padding(2.dp)) {
                         assignments.forEach { workout ->
-                            val color = workout.findPlan(plans)?.let { colorForPlan(it.colorKey) } ?: PaperLight
+                            val color = workout.findPlan(plans)?.colorKey?.let(::colorForPlan) ?: PaperLight
                             Box(Modifier.weight(1f).fillMaxHeight().background(color))
                         }
                     }

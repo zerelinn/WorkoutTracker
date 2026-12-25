@@ -1,6 +1,7 @@
 package com.example.workouttracker.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.example.workouttracker.data.Exercise
 import com.example.workouttracker.data.PlanExercise
@@ -88,19 +90,24 @@ fun WorkoutDetailScreen(
             tonalElevation = 0.dp,
             title = { Text("Choose exercise") },
             text = {
-                LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     if (exerciseLibrary.isEmpty()) {
                         item { Text("Add an exercise to the library first.") }
                     } else {
                         items(exerciseLibrary) { exercise ->
-                            TextButton(
-                                onClick = {
+                            ExerciseSummaryRow(
+                                equipmentType = exercise.equipmentType,
+                                name = exercise.name,
+                                category = exercise.category,
+                                modifier = Modifier.clickable(role = Role.Button) {
                                     selectedExercise = exercise
                                     setCountText = "3"
                                     showExercisePicker = false
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            ) { Text("${exercise.equipmentType} ${exercise.name} • ${exercise.category}") }
+                                }
+                            )
                         }
                     }
                 }

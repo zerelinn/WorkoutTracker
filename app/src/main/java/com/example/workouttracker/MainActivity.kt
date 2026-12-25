@@ -13,8 +13,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
-import com.example.workouttracker.data.Exercise
+import com.example.workouttracker.data.defaultExercises
 import com.example.workouttracker.data.PlanExercise
 import com.example.workouttracker.data.ScheduledWorkout
 import com.example.workouttracker.data.findPlan
@@ -43,14 +44,7 @@ fun WorkoutApp() {
     var screen by rememberSaveable { mutableStateOf("home") }
     var selectedPlanId by rememberSaveable { mutableStateOf<Long?>(null) }
     var selectedHealthMetric by rememberSaveable { mutableStateOf("") }
-    val exercises = remember {
-        mutableStateListOf(
-            Exercise("DB", "Lateral Raise", "Shoulders"),
-            Exercise("BB", "Incline Bench Press", "Chest"),
-            Exercise("ZB", "Chin Up", "Back"),
-            Exercise("Machine", "Cable Crunches", "Abs")
-        )
-    }
+    val exercises = remember { defaultExercises.toMutableStateList() }
     val workoutDays = remember {
         mutableStateListOf(
             WorkoutDay(1, "Day 1"),
@@ -62,6 +56,11 @@ fun WorkoutApp() {
     val planExercises = remember { mutableStateMapOf<Long, MutableList<PlanExercise>>() }
     val activeWorkoutExercises = remember { mutableStateListOf<PlanExercise>() }
     val selectedPlan = workoutDays.firstOrNull { it.id == selectedPlanId }
+    fun changePlanColor(plan: WorkoutDay, colorKey: String) {
+        val index = workoutDays.indexOfFirst { it.id == plan.id }
+        if (index >= 0) workoutDays[index] = workoutDays[index].copy(colorKey = colorKey)
+    }
+
     val title = when (screen) {
         "admin" -> "Exercise Management"
         "dayManager" -> "Manage Workout Days"
@@ -123,10 +122,7 @@ fun WorkoutApp() {
                     selectedPlanId = plan.id
                     screen = "detail"
                 },
-                onPlanColorChange = { plan, colorKey ->
-                    val index = workoutDays.indexOfFirst { it.id == plan.id }
-                    if (index != -1) workoutDays[index] = plan.copy(colorKey = colorKey)
-                },
+                onPlanColorChange = ::changePlanColor,
                 modifier = Modifier.padding(innerPadding)
             )
             "admin" -> ExerciseManagerScreen(exercises, { screen = "exercise" }, Modifier.padding(innerPadding))
@@ -170,6 +166,7 @@ fun WorkoutApp() {
             else -> WeekScheduleScreen(
                 plans = workoutDays,
                 scheduledWorkouts = scheduledWorkouts,
+                onPlanColorChange = ::changePlanColor,
                 onOpenPlanManager = { screen = "dayManager" },
                 onOpenExerciseManager = { screen = "admin" },
                 onOpenFoodTracker = { screen = "food" },
