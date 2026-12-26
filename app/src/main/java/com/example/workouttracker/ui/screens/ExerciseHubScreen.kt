@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
@@ -38,7 +40,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -72,6 +76,7 @@ import com.example.workouttracker.ui.theme.Pistachio
 import com.example.workouttracker.ui.theme.Salmon
 import com.example.workouttracker.ui.theme.Sky
 import com.example.workouttracker.ui.theme.Sun
+import com.example.workouttracker.ui.theme.WarmGrey
 import kotlinx.coroutines.launch
 
 private enum class ExerciseSection { Plans, Library }
@@ -213,6 +218,7 @@ private fun PlanList(
     val dayBounds = remember(weekStart) { mutableStateMapOf<LocalDate, Rect>() }
     var draggedPlanId by remember { mutableStateOf<Long?>(null) }
     var dragPosition by remember { mutableStateOf<Offset?>(null) }
+    var listOrigin by remember { mutableStateOf(Offset.Zero) }
     var colorPickerPlan by remember { mutableStateOf<WorkoutDay?>(null) }
 
     fun clearPlanDrag() {
@@ -229,7 +235,8 @@ private fun PlanList(
         clearPlanDrag()
     }
 
-    LazyColumn(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Box(modifier = modifier.fillMaxWidth().onGloballyPositioned { listOrigin = it.positionInRoot() }) {
+    LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             WeekOverview(
                 plans = plans,
@@ -252,6 +259,30 @@ private fun PlanList(
                 onDragCancel = ::clearPlanDrag
             )
         }
+    }
+
+    val previewPlan = plans.firstOrNull { it.id == draggedPlanId }
+    val previewPosition = dragPosition
+    if (previewPlan != null && previewPosition != null) {
+        Box(
+            modifier = Modifier
+                .offset {
+                    IntOffset(
+                        (previewPosition.x - listOrigin.x - 72.dp.toPx()).toInt(),
+                        (previewPosition.y - listOrigin.y - 24.dp.toPx()).toInt()
+                    )
+                }
+                .width(190.dp)
+                .graphicsLayer { scaleX = 0.78f; scaleY = 0.78f; alpha = 0.92f }
+                .background(Ink)
+                .padding(end = 4.dp, bottom = 4.dp)
+                .background(colorForPlan(previewPlan.colorKey))
+                .border(3.dp, Ink)
+                .padding(horizontal = 12.dp, vertical = 10.dp)
+        ) {
+            Text(previewPlan.name, fontWeight = FontWeight.Black, maxLines = 2)
+        }
+    }
     }
 
     colorPickerPlan?.let { plan ->
@@ -481,10 +512,19 @@ private fun ExerciseList(exercises: List<Exercise>, modifier: Modifier = Modifie
         item { Text("EXERCISE LIBRARY", fontWeight = FontWeight.Black) }
         items(exercises, key = { "${it.equipmentType}-${it.name}" }) { exercise ->
             Row(
-                modifier = Modifier.fillMaxWidth().border(3.dp, Ink).padding(12.dp),
+                modifier = Modifier.fillMaxWidth().background(PaperLight).border(3.dp, Ink).padding(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(exercise.equipmentType, fontWeight = FontWeight.Black, modifier = Modifier.border(2.dp, Ink).padding(horizontal = 6.dp, vertical = 3.dp))
+                val equipmentColor = when (exercise.equipmentType) {
+                    "DB" -> Sun
+                    "BB" -> MistBlue
+                    "Machine" -> Salmon
+                    "Bodyweight" -> Peach
+                    "Cable" -> Pistachio
+                    "ZB" -> Lilac
+                    else -> Paper
+                }
+                Text(exercise.equipmentType, fontWeight = FontWeight.Black, modifier = Modifier.background(equipmentColor).border(2.dp, Ink).padding(horizontal = 6.dp, vertical = 3.dp))
                 Column { Text(exercise.name, fontWeight = FontWeight.Bold); Text(exercise.category) }
             }
         }

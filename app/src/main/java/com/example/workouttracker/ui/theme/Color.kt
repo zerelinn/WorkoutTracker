@@ -20,3 +20,5 @@ val Lavender = Color(0xFFD8C8F0)
 val Coral = Color(0xFFF0B6A8)
 val MistBlue = Color(0xFFC9D6E8)
 val Pistachio = Color(0xFFCFE3B4)
+
+val WarmGrey = Color(0xFFC8C5BA)

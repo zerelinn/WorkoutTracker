@@ -6,18 +6,22 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import com.example.workouttracker.data.defaultExercises
+import com.example.workouttracker.data.StoredWorkoutData
+import com.example.workouttracker.data.WorkoutStorage
 import com.example.workouttracker.data.PlanExercise
-import com.example.workouttracker.data.ScheduledWorkout
 import com.example.workouttracker.data.findPlan
 import com.example.workouttracker.data.WorkoutDay
 import com.example.workouttracker.ui.screens.ExerciseManagerScreen
@@ -31,6 +35,7 @@ import com.example.workouttracker.ui.screens.WorkoutDayManagerScreen
 import com.example.workouttracker.ui.screens.WorkoutDetailScreen
 import com.example.workouttracker.ui.screens.WeekScheduleScreen
 import com.example.workouttracker.ui.theme.WorkoutTrackerTheme
+import kotlinx.coroutines.flow.collect
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,20 +46,30 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun WorkoutApp() {
+    val appContext = LocalContext.current.applicationContext
     var screen by rememberSaveable { mutableStateOf("home") }
     var selectedPlanId by rememberSaveable { mutableStateOf<Long?>(null) }
     var selectedHealthMetric by rememberSaveable { mutableStateOf("") }
-    val exercises = remember { defaultExercises.toMutableStateList() }
-    val workoutDays = remember {
-        mutableStateListOf(
-            WorkoutDay(1, "Day 1"),
-            WorkoutDay(2, "Day 2"),
-            WorkoutDay(3, "Day 3")
-        )
+    val initialData = remember { WorkoutStorage.load(appContext, defaultExercises) }
+    val exercises = remember { initialData.exercises.toMutableStateList() }
+    val workoutDays = remember { initialData.plans.toMutableStateList() }
+    val scheduledWorkouts = remember { initialData.scheduledWorkouts.toMutableStateList() }
+    val planExercises = remember {
+        mutableStateMapOf<Long, MutableList<PlanExercise>>().apply {
+            initialData.planExercises.forEach { (planId, items) -> put(planId, items.toMutableStateList()) }
+        }
     }
-    val scheduledWorkouts = remember { mutableStateListOf<ScheduledWorkout>() }
-    val planExercises = remember { mutableStateMapOf<Long, MutableList<PlanExercise>>() }
     val activeWorkoutExercises = remember { mutableStateListOf<PlanExercise>() }
+    LaunchedEffect(appContext) {
+        snapshotFlow {
+            StoredWorkoutData(
+                exercises = exercises.toList(),
+                plans = workoutDays.toList(),
+                planExercises = planExercises.mapValues { (_, items) -> items.toList() },
+                scheduledWorkouts = scheduledWorkouts.toList()
+            )
+        }.collect { data -> WorkoutStorage.save(appContext, data) }
+    }
     val selectedPlan = workoutDays.firstOrNull { it.id == selectedPlanId }
     fun changePlanColor(plan: WorkoutDay, colorKey: String) {
         val index = workoutDays.indexOfFirst { it.id == plan.id }
@@ -77,6 +92,7 @@ fun WorkoutApp() {
                 onOpenExercise = { screen = "exercise" },
                 onOpenCalendar = { screen = "days" },
                 onOpenArchive = { screen = "archive" },
+                onOpenSettings = { screen = "settings" },
                 modifier = Modifier.padding(innerPadding)
             )
             "activity" -> HealthDashboardScreen(
@@ -107,6 +123,13 @@ fun WorkoutApp() {
                 title = "ARCHIVE_",
                 subtitle = "WORKOUT HISTORY",
                 message = "Your completed workout history will be available here.",
+                onBack = { screen = "home" },
+                modifier = Modifier.padding(innerPadding)
+            )
+            "settings" -> FoodTrackerScreen(
+                title = "SETTINGS_",
+                subtitle = "APP PREFERENCES",
+                message = "Settings will be available here.",
                 onBack = { screen = "home" },
                 modifier = Modifier.padding(innerPadding)
             )

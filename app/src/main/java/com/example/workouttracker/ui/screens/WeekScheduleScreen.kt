@@ -92,6 +92,7 @@ fun WeekScheduleScreen(
     val weekEnd = weekStart.plusDays(6)
     val dayBounds = remember(weekStart) { mutableStateMapOf<LocalDate, Rect>() }
     val workoutBounds = remember(weekStart) { mutableStateMapOf<Long, Rect>() }
+    var removeBounds by remember(weekStart) { mutableStateOf<Rect?>(null) }
     var draggedWorkoutId by remember { mutableStateOf<Long?>(null) }
     var dragPosition by remember { mutableStateOf<Offset?>(null) }
 
@@ -100,11 +101,16 @@ fun WeekScheduleScreen(
         val targetDay = dragPosition?.let { position ->
             dayBounds.entries.firstOrNull { (_, bounds) -> bounds.contains(position) }?.key
         }
-        if (workoutId != null && targetDay != null) {
-            val targetWorkoutId = workoutBounds.entries
-                .firstOrNull { (id, bounds) -> id != workoutId && bounds.contains(dragPosition!!) }
-                ?.key
-            moveWorkoutToPosition(scheduledWorkouts, workoutId, targetDay, targetWorkoutId)
+        if (workoutId != null) {
+            val position = dragPosition
+            if (position != null && removeBounds?.contains(position) == true) {
+                removeWorkoutFromSchedule(scheduledWorkouts, workoutId)
+            } else if (position != null && targetDay != null) {
+                val targetWorkoutId = workoutBounds.entries
+                    .firstOrNull { (id, bounds) -> id != workoutId && bounds.contains(position) }
+                    ?.key
+                moveWorkoutToPosition(scheduledWorkouts, workoutId, targetDay, targetWorkoutId)
+            }
         }
         draggedWorkoutId = null
         dragPosition = null
@@ -146,7 +152,47 @@ fun WeekScheduleScreen(
                 )
             }
         }
+        if (draggedWorkoutId != null) {
+            val overRemoveTarget = dragPosition?.let { removeBounds?.contains(it) } == true
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .height(54.dp)
+                    .onGloballyPositioned { removeBounds = it.boundsInRoot() }
+                    .background(if (overRemoveTarget) Salmon else PaperLight)
+                    .border(3.dp, Ink),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_trash),
+                        contentDescription = null,
+                        tint = Color.Unspecified,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Text("DROP HERE TO REMOVE", style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
     }
+}
+
+private fun removeWorkoutFromSchedule(
+    scheduledWorkouts: MutableList<ScheduledWorkout>,
+    workoutId: Long
+) {
+    val workout = scheduledWorkouts.firstOrNull { it.id == workoutId } ?: return
+    scheduledWorkouts.removeAll { it.id == workoutId }
+    scheduledWorkouts.filter { it.date == workout.date }
+        .sortedBy { it.order }
+        .forEachIndexed { order, remaining ->
+            val index = scheduledWorkouts.indexOfFirst { it.id == remaining.id }
+            if (index >= 0) scheduledWorkouts[index] = remaining.copy(order = order)
+        }
 }
 
 @Composable
