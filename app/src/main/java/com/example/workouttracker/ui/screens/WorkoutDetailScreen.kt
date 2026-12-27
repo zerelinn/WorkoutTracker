@@ -1,6 +1,7 @@
 package com.example.workouttracker.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -36,7 +37,7 @@ import com.example.workouttracker.data.PlanExercise
 import com.example.workouttracker.data.SetData
 import com.example.workouttracker.ui.theme.Ink
 import com.example.workouttracker.ui.theme.PaperLight
-
+import com.example.workouttracker.ui.theme.Paper
 @Composable
 fun WorkoutDetailScreen(
     planName: String,
@@ -48,6 +49,7 @@ fun WorkoutDetailScreen(
 ) {
     var showExercisePicker by rememberSaveable { mutableStateOf(false) }
     var selectedExercise by remember { mutableStateOf<Exercise?>(null) }
+    var planExercisePendingDelete by remember { mutableStateOf<PlanExercise?>(null) }
     var setCountText by rememberSaveable { mutableStateOf("3") }
 
     Column(modifier = modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -75,7 +77,7 @@ fun WorkoutDetailScreen(
                         val index = planExercises.indexOfFirst { it.id == updated.id }
                         if (index != -1) planExercises[index] = updated
                     },
-                    onDelete = { planExercises.remove(planExercise) }
+                    onDelete = { planExercisePendingDelete = planExercise }
                 )
             }
         }
@@ -84,7 +86,7 @@ fun WorkoutDetailScreen(
     if (showExercisePicker) {
         AlertDialog(
             onDismissRequest = { showExercisePicker = false },
-            containerColor = PaperLight,
+            containerColor = Paper,
             titleContentColor = Ink,
             textContentColor = Ink,
             tonalElevation = 0.dp,
@@ -161,6 +163,17 @@ fun WorkoutDetailScreen(
                     colors = ButtonDefaults.textButtonColors(contentColor = Ink)
                 ) { Text("Cancel") }
             }
+        )
+    }
+
+    planExercisePendingDelete?.let { planExercise ->
+        ConfirmDeleteDialog(
+            itemName = planExercise.exerciseName,
+            onConfirm = {
+                planExercises.remove(planExercise)
+                planExercisePendingDelete = null
+            },
+            onDismiss = { planExercisePendingDelete = null }
         )
     }
 }

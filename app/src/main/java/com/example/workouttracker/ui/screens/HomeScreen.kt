@@ -94,7 +94,7 @@ fun HomeScreen(
                     painter = painterResource(R.drawable.ic_gear),
                     contentDescription = "Settings",
                     tint = Color.Unspecified,
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(36.dp)
                 )
             }
         }

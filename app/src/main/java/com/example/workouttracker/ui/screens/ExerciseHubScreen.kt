@@ -122,6 +122,7 @@ fun ExerciseHubScreen(
     onBack: () -> Unit,
     onOpenPlanManager: () -> Unit,
     onOpenExerciseManager: () -> Unit,
+    onExerciseClick: (Exercise) -> Unit,
     onPlanClick: (WorkoutDay) -> Unit,
     onPlanColorChange: (WorkoutDay, String) -> Unit,
     modifier: Modifier = Modifier
@@ -168,7 +169,11 @@ fun ExerciseHubScreen(
                     onPlanColorChange = onPlanColorChange,
                     modifier = Modifier.fillMaxSize()
                 )
-                ExerciseSection.Library -> ExerciseList(exercises, Modifier.fillMaxSize())
+                ExerciseSection.Library -> ExerciseList(
+                    exercises = exercises,
+                    modifier = Modifier.fillMaxSize(),
+                    onExerciseClick = onExerciseClick
+                )
             }
         }
         BrutalAddButton(
@@ -433,10 +438,19 @@ internal fun ExerciseSummaryRow(
         modifier = modifier.fillMaxWidth().background(PaperLight).border(2.dp, Ink).padding(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        val equipmentColor = when (equipmentType) {
+            "DB" -> Sun
+            "BB" -> MistBlue
+            "Machine" -> Salmon
+            "Bodyweight" -> Peach
+            "Cable" -> Pistachio
+            "ZB" -> Lilac
+            else -> Paper
+        }
         Text(
             text = equipmentType,
             fontWeight = FontWeight.Black,
-            modifier = Modifier.border(2.dp, Ink).padding(horizontal = 5.dp, vertical = 2.dp)
+            modifier = Modifier.background(equipmentColor).border(2.dp, Ink).padding(horizontal = 5.dp, vertical = 2.dp)
         )
         Column(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
             Text(name, fontWeight = FontWeight.Bold)
@@ -507,12 +521,17 @@ private fun WeekOverview(
 }
 
 @Composable
-private fun ExerciseList(exercises: List<Exercise>, modifier: Modifier = Modifier) {
+private fun ExerciseList(
+    exercises: List<Exercise>,
+    modifier: Modifier = Modifier,
+    onExerciseClick: (Exercise) -> Unit = {}
+) {
     LazyColumn(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Text("EXERCISE LIBRARY", fontWeight = FontWeight.Black) }
         items(exercises, key = { "${it.equipmentType}-${it.name}" }) { exercise ->
             Row(
-                modifier = Modifier.fillMaxWidth().background(PaperLight).border(3.dp, Ink).padding(12.dp),
+                modifier = Modifier.fillMaxWidth().background(PaperLight).border(3.dp, Ink)
+                    .clickable { onExerciseClick(exercise) }.padding(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically
             ) {
                 val equipmentColor = when (exercise.equipmentType) {

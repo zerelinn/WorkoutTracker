@@ -19,6 +19,7 @@ import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.example.workouttracker.data.defaultExercises
+import com.example.workouttracker.data.Exercise
 import com.example.workouttracker.data.StoredWorkoutData
 import com.example.workouttracker.data.WorkoutStorage
 import com.example.workouttracker.data.PlanExercise
@@ -50,6 +51,7 @@ fun WorkoutApp() {
     var screen by rememberSaveable { mutableStateOf("home") }
     var selectedPlanId by rememberSaveable { mutableStateOf<Long?>(null) }
     var selectedHealthMetric by rememberSaveable { mutableStateOf("") }
+    var exerciseToEdit by remember { mutableStateOf<Exercise?>(null) }
     val initialData = remember { WorkoutStorage.load(appContext, defaultExercises) }
     val exercises = remember { initialData.exercises.toMutableStateList() }
     val workoutDays = remember { initialData.plans.toMutableStateList() }
@@ -140,7 +142,14 @@ fun WorkoutApp() {
                 scheduledWorkouts = scheduledWorkouts,
                 onBack = { screen = "home" },
                 onOpenPlanManager = { screen = "dayManager" },
-                onOpenExerciseManager = { screen = "admin" },
+                onOpenExerciseManager = {
+                    exerciseToEdit = null
+                    screen = "admin"
+                },
+                onExerciseClick = { exercise ->
+                    exerciseToEdit = exercise
+                    screen = "admin"
+                },
                 onPlanClick = { plan ->
                     selectedPlanId = plan.id
                     screen = "detail"
@@ -148,7 +157,12 @@ fun WorkoutApp() {
                 onPlanColorChange = ::changePlanColor,
                 modifier = Modifier.padding(innerPadding)
             )
-            "admin" -> ExerciseManagerScreen(exercises, { screen = "exercise" }, Modifier.padding(innerPadding))
+            "admin" -> ExerciseManagerScreen(
+                exercises = exercises,
+                onBack = { screen = "exercise" },
+                modifier = Modifier.padding(innerPadding),
+                exerciseToEdit = exerciseToEdit
+            )
             "dayManager" -> WorkoutDayManagerScreen(
                 days = workoutDays,
                 onBack = { screen = "exercise" },

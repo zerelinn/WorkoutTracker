@@ -18,6 +18,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -36,12 +37,21 @@ private val muscleGroups = listOf(
 fun ExerciseManagerScreen(
     exercises: MutableList<Exercise>,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    exerciseToEdit: Exercise? = null
 ) {
     var equipmentType by rememberSaveable { mutableStateOf("DB") }
     var exerciseName by rememberSaveable { mutableStateOf("") }
     var selectedRegionsText by rememberSaveable { mutableStateOf("") }
     var editingIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+
+    LaunchedEffect(exerciseToEdit) {
+        val exercise = exerciseToEdit ?: return@LaunchedEffect
+        editingIndex = exercises.indexOf(exercise).takeIf { it >= 0 }
+        equipmentType = exercise.equipmentType
+        exerciseName = exercise.name
+        selectedRegionsText = exercise.category.takeUnless { it == "Other" }.orEmpty()
+    }
 
     fun clearForm() {
         equipmentType = "DB"

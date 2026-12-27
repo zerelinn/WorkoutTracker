@@ -95,6 +95,7 @@ fun WeekScheduleScreen(
     var removeBounds by remember(weekStart) { mutableStateOf<Rect?>(null) }
     var draggedWorkoutId by remember { mutableStateOf<Long?>(null) }
     var dragPosition by remember { mutableStateOf<Offset?>(null) }
+    var workoutPendingRemoval by remember { mutableStateOf<ScheduledWorkout?>(null) }
 
     fun finishDrag() {
         val workoutId = draggedWorkoutId
@@ -104,7 +105,7 @@ fun WeekScheduleScreen(
         if (workoutId != null) {
             val position = dragPosition
             if (position != null && removeBounds?.contains(position) == true) {
-                removeWorkoutFromSchedule(scheduledWorkouts, workoutId)
+                workoutPendingRemoval = scheduledWorkouts.firstOrNull { it.id == workoutId }
             } else if (position != null && targetDay != null) {
                 val targetWorkoutId = workoutBounds.entries
                     .firstOrNull { (id, bounds) -> id != workoutId && bounds.contains(position) }
@@ -178,6 +179,17 @@ fun WeekScheduleScreen(
                 }
             }
         }
+    }
+
+    workoutPendingRemoval?.let { workout ->
+        ConfirmDeleteDialog(
+            itemName = "${workout.planName} from the schedule",
+            onConfirm = {
+                removeWorkoutFromSchedule(scheduledWorkouts, workout.id)
+                workoutPendingRemoval = null
+            },
+            onDismiss = { workoutPendingRemoval = null }
+        )
     }
 }
 
