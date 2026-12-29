@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -169,10 +171,10 @@ fun ExerciseHubScreen(
                     onPlanColorChange = onPlanColorChange,
                     modifier = Modifier.fillMaxSize()
                 )
-                ExerciseSection.Library -> ExerciseList(
+                ExerciseSection.Library -> LibrarySection(
                     exercises = exercises,
-                    modifier = Modifier.fillMaxSize(),
-                    onExerciseClick = onExerciseClick
+                    onExerciseClick = onExerciseClick,
+                    modifier = Modifier.fillMaxSize()
                 )
             }
         }
@@ -224,6 +226,9 @@ private fun PlanList(
     var draggedPlanId by remember { mutableStateOf<Long?>(null) }
     var dragPosition by remember { mutableStateOf<Offset?>(null) }
     var listOrigin by remember { mutableStateOf(Offset.Zero) }
+    var listHeight by remember { mutableStateOf(0f) }
+    val listState = rememberLazyListState()
+    val dragScope = rememberCoroutineScope()
     var colorPickerPlan by remember { mutableStateOf<WorkoutDay?>(null) }
 
     fun clearPlanDrag() {
@@ -240,8 +245,11 @@ private fun PlanList(
         clearPlanDrag()
     }
 
-    Box(modifier = modifier.fillMaxWidth().onGloballyPositioned { listOrigin = it.positionInRoot() }) {
-    LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Box(modifier = modifier.fillMaxWidth().onGloballyPositioned {
+        listOrigin = it.positionInRoot()
+        listHeight = it.size.height.toFloat()
+    }) {
+    LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             WeekOverview(
                 plans = plans,
@@ -259,7 +267,14 @@ private fun PlanList(
                 onOpen = { onPlanClick(plan) },
                 onChooseColor = { colorPickerPlan = plan },
                 onDragStart = { planId, position -> draggedPlanId = planId; dragPosition = position },
-                onDragMove = { dragPosition = it },
+                onDragMove = {
+                    dragPosition = it
+                    val localY = it.y - listOrigin.y
+                    when {
+                        localY < 72f -> dragScope.launch { listState.scrollBy(-24f) }
+                        localY > listHeight - 72f -> dragScope.launch { listState.scrollBy(24f) }
+                    }
+                },
                 onDragEnd = ::finishPlanDrag,
                 onDragCancel = ::clearPlanDrag
             )
@@ -548,4 +563,13 @@ private fun ExerciseList(
             }
         }
     }
+}
+
+@Composable
+private fun LibrarySection(
+    exercises: List<Exercise>,
+    onExerciseClick: (Exercise) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    ExerciseList(exercises, modifier.fillMaxSize(), onExerciseClick)
 }

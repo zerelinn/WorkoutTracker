@@ -33,7 +33,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.example.workouttracker.R
 import com.example.workouttracker.data.WorkoutDay
-import com.example.workouttracker.ui.theme.Ink
 import com.example.workouttracker.ui.theme.Paper
 import com.example.workouttracker.ui.theme.PaperLight
 

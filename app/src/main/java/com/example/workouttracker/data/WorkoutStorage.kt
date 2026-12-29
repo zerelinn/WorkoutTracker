@@ -29,7 +29,14 @@ internal object WorkoutStorage {
         return try {
             val root = JSONObject(saved)
             val exercises = root.getJSONArray("exercises").toObjects { item ->
-                Exercise(item.getString("equipmentType"), item.getString("name"), item.getString("category"))
+                val category = item.getString("category")
+                Exercise(
+                    equipmentType = item.getString("equipmentType"),
+                    name = item.getString("name"),
+                    category = category,
+                    targetMuscleIds = item.optJSONArray("targetMuscleIds")?.toStrings()
+                        ?: MuscleGroups.idsForCategories(category)
+                )
             }
             val plans = root.getJSONArray("plans").toObjects { item ->
                 WorkoutDay(
@@ -88,6 +95,9 @@ internal object WorkoutStorage {
                         put("equipmentType", exercise.equipmentType)
                         put("name", exercise.name)
                         put("category", exercise.category)
+                        put("targetMuscleIds", JSONArray().apply {
+                            exercise.targetMuscleIds.forEach { id -> put(id) }
+                        })
                     })
                 }
             })
@@ -151,4 +161,6 @@ internal object WorkoutStorage {
 
     private inline fun <T> JSONArray.toObjects(transform: (JSONObject) -> T): List<T> =
         List(length()) { index -> transform(getJSONObject(index)) }
+
+    private fun JSONArray.toStrings(): List<String> = List(length()) { index -> getString(index) }
 }
