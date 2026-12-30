@@ -9,11 +9,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -193,19 +191,6 @@ fun MuscleMap(
                     drawPath(parsed.path, Ink, style = Stroke(width = 1.5f / scale))
                 }
             }
-        }
-        if (selectedBounds != null && zoomToSelection) {
-            TextButton(
-                onClick = { zoomToSelection = false; zoomLevel = 1f; panOffset = Offset.Zero },
-                modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)
-            ) { Text("FULL BODY") }
-        }
-        Row(
-            modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            TextButton(onClick = { zoomLevel = (zoomLevel / 1.25f).coerceAtLeast(1f) }) { Text("−") }
-            TextButton(onClick = { zoomLevel = (zoomLevel * 1.25f).coerceAtMost(5f) }) { Text("+") }
         }
     }
 }

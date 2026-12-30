@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -227,9 +226,10 @@ private fun PlanList(
     var dragPosition by remember { mutableStateOf<Offset?>(null) }
     var listOrigin by remember { mutableStateOf(Offset.Zero) }
     var listHeight by remember { mutableStateOf(0f) }
-    val listState = rememberLazyListState()
+    val listState = rememberScrollState()
     val dragScope = rememberCoroutineScope()
     var colorPickerPlan by remember { mutableStateOf<WorkoutDay?>(null) }
+    val draggablePlans = remember { mutableStateMapOf<Long, Boolean>() }
 
     fun clearPlanDrag() {
         draggedPlanId = null
@@ -249,23 +249,26 @@ private fun PlanList(
         listOrigin = it.positionInRoot()
         listHeight = it.size.height.toFloat()
     }) {
-    LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item {
-            WeekOverview(
-                plans = plans,
-                scheduledWorkouts = scheduledWorkouts,
-                weekStart = weekStart,
-                isDropTarget = { date -> dragPosition?.let { dayBounds[date]?.contains(it) } == true },
-                onDayBoundsChanged = { date, bounds -> dayBounds[date] = bounds }
-            )
-        }
-        item { Text("WORKOUT PLANS", fontWeight = FontWeight.Black) }
-        items(plans, key = { it.id }) { plan ->
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(listState),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        WeekOverview(
+            plans = plans,
+            scheduledWorkouts = scheduledWorkouts,
+            weekStart = weekStart,
+            isDropTarget = { date -> dragPosition?.let { dayBounds[date]?.contains(it) } == true },
+            onDayBoundsChanged = { date, bounds -> dayBounds[date] = bounds }
+        )
+        Text("WORKOUT PLANS", fontWeight = FontWeight.Black)
+        plans.forEach { plan ->
             PlanPreviewCard(
                 plan = plan,
                 exercises = planExercises[plan.id].orEmpty(),
                 onOpen = { onPlanClick(plan) },
                 onChooseColor = { colorPickerPlan = plan },
+                dragEnabled = draggablePlans[plan.id] == true,
+                onToggleDrag = { draggablePlans[plan.id] = draggablePlans[plan.id] != true },
                 onDragStart = { planId, position -> draggedPlanId = planId; dragPosition = position },
                 onDragMove = {
                     dragPosition = it
@@ -362,6 +365,8 @@ private fun PlanPreviewCard(
     exercises: List<PlanExercise>,
     onOpen: () -> Unit,
     onChooseColor: () -> Unit,
+    dragEnabled: Boolean,
+    onToggleDrag: () -> Unit,
     onDragStart: (Long, Offset) -> Unit,
     onDragMove: (Offset) -> Unit,
     onDragEnd: (Offset) -> Unit,
@@ -375,8 +380,8 @@ private fun PlanPreviewCard(
     Box(
         modifier = Modifier.fillMaxWidth().onGloballyPositioned { cardOrigin = it.positionInRoot() }
             .clickable(onClick = onOpen)
-            .pointerInput(plan.id) {
-                detectDragGestures(
+            .pointerInput(plan.id, dragEnabled) {
+                if (dragEnabled) detectDragGestures(
                     orientationLock = Orientation.Vertical,
                     onDragStart = { _, change, _ -> onDragStart(plan.id, cardOrigin + change.position) },
                     onDrag = { change, _ -> onDragMove(cardOrigin + change.position) },
@@ -416,6 +421,15 @@ private fun PlanPreviewCard(
                     contentDescription = "Change plan color",
                     tint = Color.Unspecified,
                     modifier = Modifier.size(28.dp).clickable(onClick = onChooseColor)
+                )
+                Icon(
+                    painter = painterResource(
+                        if (dragEnabled) R.drawable.ic_arrows_out_cardinal_bold
+                        else R.drawable.ic_arrows_in_cardinal_bold
+                    ),
+                    contentDescription = if (dragEnabled) "Disable plan moving" else "Enable plan moving",
+                    tint = Ink,
+                    modifier = Modifier.padding(start = 8.dp).size(28.dp).clickable(onClick = onToggleDrag)
                 )
             }
             if (exercises.isEmpty()) {
